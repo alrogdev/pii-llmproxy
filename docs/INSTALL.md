@@ -416,9 +416,9 @@ curl -s https://llm-gateway.example.com/v1/chat/completions \
 docker compose cp presidio/tests/smoke.py litellm:/tmp/
 docker compose exec litellm python /tmp/smoke.py           # ожидается 8/8
 
-# матрица распознавания: 88 кейсов (вкл. секреты и закодированные блобы), бесплатно
+# матрица распознавания: 94 кейса (вкл. секреты и закодированные блобы), бесплатно
 docker compose cp presidio/tests/test_matrix.py litellm:/tmp/
-docker compose exec litellm python /tmp/test_matrix.py     # ожидается 88/88
+docker compose exec litellm python /tmp/test_matrix.py     # ожидается 94/94
 ```
 
 Полный набор и трактовка результатов: [TESTING.md](TESTING.md).
@@ -479,7 +479,7 @@ docker compose exec litellm tail -n 50 /app/../logs/* 2>/dev/null || true
 - [ ] `docker compose ps` — все сервисы `healthy`
 - [ ] `/v1/models` отдаёт `chat` и `chat-pii`
 - [ ] запрос к `chat-pii` с ПДн возвращает оригиналы, токенов в ответе нет
-- [ ] `test_matrix.py` — 88/88
+- [ ] `test_matrix.py` — 94/94
 - [ ] `e2e_matrix.py` — 8/8 (платные вызовы)
 - [ ] `docker compose logs litellm | grep -c FAIL-OPEN` — 0
 - [ ] в `LiteLLM_SpendLogs` поля `messages`/`response` пустые (`{}`)
