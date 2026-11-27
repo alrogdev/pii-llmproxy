@@ -1,0 +1,21 @@
+# Стенд для сравнения движков: эхо-апстрим + guardrails-llm-filter.
+# Поднимается на 127.0.0.1:18080 (data-plane прокси).
+services:
+  echo:
+    image: python:3.12-slim
+    command: ["python", "/app/echo_upstream.py"]
+    volumes:
+      - ./echo_upstream.py:/app/echo_upstream.py:ro
+    expose:
+      - "8080"
+
+  guardrails:
+    image: ghcr.io/cloud-ru-tech/guardrails-llm-filter:latest
+    depends_on:
+      - echo
+    environment:
+      GUARDRAILS_UPSTREAM_BASE_URL: http://echo:8080
+      GUARDRAILS_LOG_LEVEL: warn
+      GUARDRAILS_AUDIT_ENABLED: "false"
+    ports:
+      - "127.0.0.1:18080:8080"

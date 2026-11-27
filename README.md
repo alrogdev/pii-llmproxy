@@ -119,6 +119,7 @@ tools/check_public_safety.py проверка репозитория на уте
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | мониторинг, окна рестарта, масштабирование, бэкап |
 | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | что не покрыто и почему |
 | [docs/RISKS.md](docs/RISKS.md) | модель угроз, реестр рисков, действия при утечке |
+| [docs/COMPARISON.md](docs/COMPARISON.md) | прямое сравнение с guardrails-llm-filter: цифры прогона |
 | [SECURITY.md](SECURITY.md) | сообщения об уязвимостях, чек-лист усиления |
 
 ---

@@ -22,3 +22,5 @@ __pycache__/
 
 # локальный список запрещённых подстрок
 tools/.deny_terms.local
+
+tools/compare/compare_result.json
