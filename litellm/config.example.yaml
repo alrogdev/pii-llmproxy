@@ -99,6 +99,7 @@ guardrails:
         SECRET_TOKEN: MASK      # Vault, JWT, Basic, «password: …» (с цензурой энтропии)
         PRIVATE_KEY: MASK       # PEM-блок -----BEGIN … PRIVATE KEY----- целиком
         DB_DSN: MASK            # строка подключения с паролем, маскируется целиком
+        ENCODED_BLOB: MASK      # base64/hex-блоб, в декоде которого найдено ПДн (весь блоб)
 
       # Порог уверенности. Всё, что ниже, отбрасывается до маскировки.
       # BANK_ACCOUNT_RF: 0.3 — исторический; структурный распознаватель счёта

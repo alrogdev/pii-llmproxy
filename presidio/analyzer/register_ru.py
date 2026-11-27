@@ -10,6 +10,11 @@
 Скрипт выполняется на этапе сборки. Если анкор не найден — падаем с ошибкой:
 образ без распознавателей молча собрать нельзя.
 
+Рядом с дедупликацией добавляется поиск закодированных блобов
+(presidio/analyzer/encoded_blob.py): раскодированный base64/hex прогоняется
+через внутренний движок, и при наличии ПДн на блоб ставится один спан
+ENCODED_BLOB — иначе base64-вставка от лога уходит незамеченной.
+
 Здесь же ставится нормализация текста перед анализом: '|' и типографские
 символы (дефисы, небазовые пробелы, zero-width) заменяются 1:1, чтобы
 распознаватели их видели, а смещения спанов оставались валидными.
@@ -76,12 +81,30 @@ DEDUPE_ANCHOR = (
 )
 DEDUPE_REPLACEMENT = (
     "                from dedupe import clamp_to_cells, dedupe_overlaps\n"
+    "                from encoded_blob import BlobBudget, find_blob_spans\n"
+    "                _entities = req_data.entities or []\n"
+    "                # Декодирование блоба — это full NER-проход по раскодированному\n"
+    "                # тексту, поэтому гоняем его только когда ENCODED_BLOB вообще\n"
+    "                # запрошен: поведение совпадает с остальными типами (секция\n"
+    "                # pii_entities_config шлюза решает, искать или нет).\n"
+    "                _blob_budget = (\n"
+    "                    BlobBudget() if (\"ENCODED_BLOB\" in _entities or not _entities) else None\n"
+    "                )\n"
     "                for _pos, recognizer_result_list in enumerate(iterator):\n"
     "                    _exclude_attributes_from_dto(recognizer_result_list)\n"
     "                    _cell_text = _raw_text[_pos] if _pos < len(_raw_text) else ''\n"
+    "                    _blob_spans = (\n"
+    "                        find_blob_spans(\n"
+    "                            _cell_text, self.engine, req_data.language,\n"
+    "                            req_data.entities, _blob_budget,\n"
+    "                        )\n"
+    "                        if _blob_budget is not None else []\n"
+    "                    )\n"
     "                    results.append(\n"
     "                        dedupe_overlaps(\n"
-    "                            clamp_to_cells(recognizer_result_list, _cell_text),\n"
+    "                            clamp_to_cells(\n"
+    "                                list(recognizer_result_list) + _blob_spans, _cell_text,\n"
+    "                            ),\n"
     "                            _cell_text,\n"
     "                        )\n"
     "                    )"
@@ -116,5 +139,6 @@ check = open(PATH, encoding="utf-8").read()
 assert MARKER in check and "get_extra_recognizers" in check
 assert "_UNI_TO_ASCII" in check
 assert "dedupe_overlaps" in check
+assert "find_blob_spans" in check
 assert "get_secret_recognizers" in check
 print("patched", PATH)

@@ -11,6 +11,7 @@
 Модель не вызывается: только /analyze, бесплатно.
 """
 
+import base64
 import json
 import urllib.error
 import urllib.request
@@ -23,6 +24,8 @@ ENTITIES = [
     # Секреты и ключи (A1): уже маскируются, но тест на побочные срабатывания
     # других сущностей — тот же.
     "API_KEY", "SECRET_TOKEN", "PRIVATE_KEY", "DB_DSN",
+    # Закодированные блобы (A2): если декод дал ПДн — маскируется весь блоб.
+    "ENCODED_BLOB",
 ]
 
 THRESHOLDS = {"ALL": 0.4, "BANK_ACCOUNT_RF": 0.3}
@@ -40,6 +43,20 @@ _PEM = ("-----BEGIN RSA " + "PRIVATE KEY-----\nMIIEowIBAAKCAQEA1234abcd\n"
 _JWT = ("eyJ" + "hbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9" + "." + "eyJ"
         + "zdWIiOiIxMjM0NTY3ODkwIn0" + "." + "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
 _BASIC = "Basic " + "YWRtaW46c2VjcmV0MTIzNDU2Nzg="
+
+# Кодированные блобы (A2). Кодируем в коде, а не литералом: строка base64
+# от ПДн-фразы ничем не отличается от «настоящей» для regex-сканера.
+_PII_LINE = "Иванов Пётр Сергеевич, ИНН 7707083893, тел +7 916 123-45-67"
+_PII_B64 = base64.b64encode(_PII_LINE.encode()).decode()
+_PII_B64U = base64.urlsafe_b64encode(_PII_LINE.encode()).decode()
+_PII_HEX = _PII_LINE.encode().hex()
+_PLAIN_B64 = base64.b64encode(
+    "Отчёт по закупкам сверяется с планом и подписывается каждую пятницу".encode()
+).decode()
+assert len(_PLAIN_B64) >= 64
+_SHA512_HEX = (
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" * 2
+)
 
 # expect: {ENTITY: min_count}; {} = детекций быть не должно
 CASES = [
@@ -175,6 +192,20 @@ CASES = [
     ("secret", "Негатив: слабое значение", "password: change-me", {}),
     ("secret", "Негатив: плейсхолдеры из документации", "GITHUB_TOKEN=<your token>", {}),
     ("secret", "Негатив: русская формулировка", "password: согласован-с-юристом", {}),
+
+    # --- Закодированные блобы (A2) ---
+    # base64 от лога прячет ФИО/ИНН/телефон от всех текстовых шаблонов;
+    # до A2 NER давал ложный PERSON на случайных символах, а ПДн оставался
+    # открытым. Итог — один спан на весь блоб: ложный PERSON он поглощает.
+    ("blob", "base64 с ФИО+ИНН+телефон", _PII_B64, {"ENCODED_BLOB": 1}),
+    # urlsafe-алфавит ('-' и '_') должен декодироваться так же, как std.
+    ("blob", "urlsafe-base64 с ФИО+ИНН", _PII_B64U, {"ENCODED_BLOB": 1}),
+    # hex — вторая половина декодера; вдвое длиннее текста, но один спан.
+    ("blob", "hex с ФИО+ИНН+телефон", _PII_HEX, {"ENCODED_BLOB": 1}),
+    # Декод не дал ПДн — блоб не трогаем: обычные хеши, кодированные
+    # файлы и массивы uuid в промптах не должны «выгорать» лишними спанами.
+    ("blob", "Негатив: base64 обычного текста", _PLAIN_B64, {}),
+    ("blob", "Негатив: hex-хеш SHA-512", "hash " + _SHA512_HEX, {}),
 ]
 
 
