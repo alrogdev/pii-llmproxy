@@ -14,10 +14,10 @@ COPY ru-rec/LICENSE /tmp/presidio_ru_recognizers/LICENSE
 RUN cp -a /tmp/presidio_ru_recognizers \
       "$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')/presidio_ru_recognizers"
 
-COPY latin_ner.py extra_recognizers.py ru_pii_ner.py bank_account_gate.py dedupe.py tech_terms.txt secrets_recognizers.py encoded_blob.py /app/
+COPY latin_ner.py extra_recognizers.py ru_pii_ner.py bank_account_gate.py dedupe.py tech_terms.txt secrets_recognizers.py encoded_blob.py noise_guard.py /app/
 RUN cp -a /app/latin_ner.py /app/extra_recognizers.py /app/ru_pii_ner.py \
       /app/bank_account_gate.py /app/dedupe.py /app/secrets_recognizers.py \
-      /app/encoded_blob.py \
+      /app/encoded_blob.py /app/noise_guard.py \
       "$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')/"
 
 # Дообученная ru-модель ФИО/адресов (alrosait/spacy_ru_core_news_lg_pii, Apache-2.0).

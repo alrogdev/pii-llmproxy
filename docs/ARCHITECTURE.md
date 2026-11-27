@@ -67,10 +67,10 @@
  │                                               городской телефон
  ├─ BankAccountGateRecognizer                  → 20-значный счёт по структуре
  ├─ штатные Email / CreditCard / IP            → email, карта (LUHN), IP
- └─ dedupe: clamp_to_cells → dedupe_overlaps
+ └─ dedupe: clamp_to_cells → dedupe_overlaps → noise_guard
 ```
 
-`dedupe` решает две практические проблемы:
+`dedupe` решает три практические проблемы:
 
 1. **Спаны, вылезающие за ячейку таблицы.** `|4111|1111|1111|1111|` после
    нормализации становится ` 4111 1111 1111 1111 `, и распознаватель карты
@@ -79,6 +79,12 @@
    каждой ячейке**: маскируется всё, что было внутри.
 2. **Пересечения.** Один и тот же фрагмент ловят NER и паттерн. Спаны
    объединяются, тип берётся у того, кто внёс больше символов.
+3. **Ложные срабатывания на случайных строках.** NER видел «имя» в обрывке
+   base64 (`LjRhywg`) и в ключах. `noise_guard` отбрасывает финальные
+   PERSON/LOCATION-спаны без пробелов, у которых доля гласных, доля
+   заглавных/цифр или энтропия указывают на случайный набор символов;
+   ФИО из нескольких слов и кириллические фамилии с фамильными
+   окончаниями гейт не трогает.
 
 ### 3.2 Сборка образа
 
@@ -86,7 +92,7 @@
 mcr.microsoft.com/presidio-analyzer:2.2.362
  ├─ presidio-ru-recognizers      (вендор, MIT, коммит зафиксирован)
  ├─ наши модули в site-packages  (latin_ner, extra_recognizers, ru_pii_ner,
- │                                bank_account_gate, dedupe)
+ │                                bank_account_gate, dedupe, noise_guard)
  ├─ ru_core_news_lg              (install_nlp_models.py --conf_file ru_nlp.yaml)
  ├─ ru_pii                       (вендор, 640 МБ, Apache-2.0, коммит зафиксирован)
  ├─ register_ru.py               (патч app.py: регистрация + нормализация + dedupe)

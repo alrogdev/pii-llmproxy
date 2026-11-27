@@ -97,6 +97,7 @@ presidio/
     extra_recognizers.py    ИНН/СНИЛС с пробелами, паспорт, городской телефон
     bank_account_gate.py    счёт по структуре (План счетов + ISO-валюта)
     dedupe.py               нарезка по ячейкам таблицы, слияние пересечений
+    noise_guard.py          стоп-фильтр случайных строк (PERSON/LOCATION)
     tech_terms.txt          стоп-лист техно-терминов
     ru-rec/                 vendored presidio-ru-recognizers (MIT)
     scripts/fetch_ru_pii_model.py   загрузка PII-модели (пин по коммиту)

@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from typing import Any, Iterable, List
 
+from noise_guard import filter_noise_spans
+
 
 def _clone(source: Any, start: int, end: int) -> Any:
     return type(source)(
@@ -76,4 +78,9 @@ def dedupe_overlaps(results: Iterable[Any], text: str = "") -> List[Any]:
             ),
         )
         merged.append(_clone(best, start, end))
+    # Стоп-фильтр случайных строк (base64-обрывки, ключи, сегменты JWT):
+    # PERSON/LOCATION на таких спанах — иллюзия защиты, а не польза.
+    # Применяем после слияния — гейт видит финальный спан целиком.
+    if text:
+        merged = filter_noise_spans(merged, text)
     return merged
