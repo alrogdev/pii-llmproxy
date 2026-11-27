@@ -3,6 +3,24 @@
 Формат: [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версии — [SemVer](https://semver.org/lang/ru/).
 
+## [Unreleased]
+
+### Добавлено (A1: каталог секретов)
+
+- Новые типы сущностей: `API_KEY`, `SECRET_TOKEN`, `PRIVATE_KEY`, `DB_DSN`.
+  Форматы: AWS (`AKIA…`/`ASIA…`), Stripe (`sk_live_`/`sk_test_`/`rk_live_…`),
+  GitHub (`gh[pousr]_…`), Google (`AIza…`), Vault (`hvs.…`), Slack (`xox…`),
+  JWT, `Authorization: Basic …`, PEM-блоки, DSN с паролем (маскируется вся
+  строка) и «ключ: значение» с энтропийным цензом ≥ 3.5 бит/симв. —
+  `password: change-me` и примеры из документации по-прежнему не маскируются.
+- Модуль `presidio/analyzer/secrets_recognizers.py`, регистрация —
+  `register_ru.py` (падение сборки при рассинхроне анкоров).
+- Замер `tools/compare/secrets_check.py`: было 0/8 (4 — ложный тип), стало
+  8/8 с верными типами; матрица — 79/79 (добавлено 12 секретных кейсов).
+- Побочные срабатывания не-секретных типов на секретах (AWS → PERSON,
+  JWT → LOCATION, Vault → PHONE_RF — до A1) больше не видны в матрице:
+  специфичный секретный тип поглощает пересекающиеся спаны при слиянии.
+
 ## [1.0.0] — 2026-11-27
 
 Первая публичная версия. Проверено на LiteLLM v1.108.0, Presidio 2.2.362.

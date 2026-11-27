@@ -4,7 +4,8 @@
 - русские распознаватели из presidio-ru-recognizers (ИНН/СНИЛС/ОГРН/ОГРНИП/
   паспорт/телефон/р-с с проверкой контрольных сумм);
 - разнесённые пробелами ИНН/СНИЛС, паспорт «серия … номер …», городской телефон;
-- латинский NER на en-модели (только на латинских фрагментах).
+- латинский NER на en-модели (только на латинских фрагментах);
+- секреты и ключи из presidio/analyzer/secrets_recognizers.py.
 
 Скрипт выполняется на этапе сборки. Если анкор не найден — падаем с ошибкой:
 образ без распознавателей молча собрать нельзя.
@@ -34,6 +35,9 @@ INJECT = (
     "        self.engine.registry.add_recognizer(LatinSpacyRecognizer())\n"
     "        from ru_pii_ner import PiiNameAddressRecognizer\n"
     "        self.engine.registry.add_recognizer(PiiNameAddressRecognizer())\n"
+    "        from secrets_recognizers import get_secret_recognizers\n"
+    "        for _secret in get_secret_recognizers():\n"
+    "            self.engine.registry.add_recognizer(_secret)\n"
 )
 MARKER = "LatinSpacyRecognizer()"
 NORMALIZE_ANCHOR = "                batch = req_data.text if batch_request else [req_data.text]"
@@ -112,4 +116,5 @@ check = open(PATH, encoding="utf-8").read()
 assert MARKER in check and "get_extra_recognizers" in check
 assert "_UNI_TO_ASCII" in check
 assert "dedupe_overlaps" in check
+assert "get_secret_recognizers" in check
 print("patched", PATH)

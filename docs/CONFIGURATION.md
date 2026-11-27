@@ -155,6 +155,14 @@ litellm_settings:
 | `PASSPORT_RF` | regex серия/номер + контекст | частично | номера без контекста |
 | `BANK_ACCOUNT_RF` | 20 цифр + структура счёта | структурная | 20-значные ID, совпавшие по структуре |
 | `IP_ADDRESS` | regex + валидация | — | версии ПО вида `1.2.3.4` |
+| `API_KEY` | regex AWS/Stripe/GitHub/Google | — | — |
+| `SECRET_TOKEN` | regex Vault/Slack/JWT/Basic + «ключ: значение» с цензом энтропии ≥ 3.5 | — | слабые значения (`password: change-me`) не маскируются нарочно |
+| `PRIVATE_KEY` | PEM-блок BEGIN…END целиком | — | — |
+| `DB_DSN` | схема `postgres://…@…` с паролем, маскируется вся строка | — | — |
+
+Секретные типы добавлены в A1: голосовой контекст им не нужен — сами форматы
+(`AKIA…`, `hvs.`, `eyJ…`) и есть контекст. Остаточные риски — [LIMITATIONS.md
+§9](LIMITATIONS.md#9-секреты-и-ключи).
 
 Почему именно так — [DESIGN.md](DESIGN.md). Полный список поддерживаемых
 распознавателей и их тесты — [TESTING.md](TESTING.md).
@@ -173,7 +181,10 @@ docker compose up -d --force-recreate litellm
 
 ### 3.2 Добавить сущность
 
-1. Написать распознаватель в `presidio/analyzer/extra_recognizers.py`:
+1. Написать распознаватель — для секретов уже есть готовая заготовка
+   `presidio/analyzer/secrets_recognizers.py` (шаблоны + валидаторы):
+   добавьте `Pattern` в `_make_pattern_recognizers()` или класс по образцу
+   ниже. Обычная ПДн-сущность — отдельный класс:
 
 ```python
 from presidio_analyzer import Pattern, PatternRecognizer
@@ -376,7 +387,7 @@ docker compose ps
 docker compose exec litellm python /tmp/analyzer_probe.py
 
 # 3. регрессия распознавания (бесплатно, только /analyze)
-docker compose exec litellm python /tmp/test_matrix.py          # 62/62
+docker compose exec litellm python /tmp/test_matrix.py          # 79/79
 docker compose exec litellm python /tmp/review2_regression.py   # 11/11
 
 # 4. сквозная проверка с реальным провайдером (платно, 8 вызовов)

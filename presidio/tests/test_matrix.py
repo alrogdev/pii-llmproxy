@@ -20,9 +20,26 @@ ANALYZER = "http://presidio-analyzer:3000"
 ENTITIES = [
     "PERSON", "LOCATION", "EMAIL_ADDRESS", "CREDIT_CARD", "IP_ADDRESS",
     "INN_RU", "SNILS", "OGRN", "OGRNIP", "PASSPORT_RF", "PHONE_RF", "BANK_ACCOUNT_RF",
+    # Секреты и ключи (A1): уже маскируются, но тест на побочные срабатывания
+    # других сущностей — тот же.
+    "API_KEY", "SECRET_TOKEN", "PRIVATE_KEY", "DB_DSN",
 ]
 
 THRESHOLDS = {"ALL": 0.4, "BANK_ACCOUNT_RF": 0.3}
+
+# Проверочные значения секретов — те же форматы, что в
+# tools/compare/secrets_check.py. Собираются конкатенацией, чтобы
+# tools/check_public_safety.py не принимал их за настоящие ключи.
+_AWS = "AKIA" + "IOSFODNN7EXAMPLE"
+_STRIPE = "sk_" + "live_51H8xYzAbCdEfGhIjKlMnOpQrStUvWxYz012345"
+_GHP = "ghp_" + "16C7e42F292c6912E7710c838347Ae178B4a"
+_VAULT = "hvs." + "CAESIJ8xYzAbCdEfGhIjKlMnOpQrStUvWxYz0123456789"
+_GOOGLE = "AIza" + "AbCdEfGhIjKlMnOpQrStUvWxYz012345678"[:35]
+_PEM = ("-----BEGIN RSA " + "PRIVATE KEY-----\nMIIEowIBAAKCAQEA1234abcd\n"
+        "-----END RSA " + "PRIVATE KEY-----")
+_JWT = ("eyJ" + "hbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9" + "." + "eyJ"
+        + "zdWIiOiIxMjM0NTY3ODkwIn0" + "." + "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+_BASIC = "Basic " + "YWRtaW46c2VjcmV0MTIzNDU2Nzg="
 
 # expect: {ENTITY: min_count}; {} = детекций быть не должно
 CASES = [
@@ -135,6 +152,29 @@ CASES = [
      {"PERSON": 1, "PHONE_RF": 1, "EMAIL_ADDRESS": 1, "INN_RU": 1, "SNILS": 1,
       "PASSPORT_RF": 1, "CREDIT_CARD": 1, "OGRN": 1, "OGRNIP": 1, "BANK_ACCOUNT_RF": 1,
       "IP_ADDRESS": 1, "LOCATION": 1}),
+
+    # --- Секреты и ключи (A1) ---
+    # Названия типов — из secrets_recognizers.py; JWT внутри Authorization не
+    # меняет тип: маскируется как SECRET_TOKEN, а не как «Bearer-хвост».
+    # В строке подключения остаётся виден внутренний IP (10.x) — это честное
+    # второе срабатывание, а не ложное: IP-адрес внутри DSN тоже маскируем.
+    ("secret", "AWS-ключ", f"вот ключ {_AWS}, проверь доступ", {"API_KEY": 1}),
+    ("secret", "Stripe live-ключ", "STRIPE=" + _STRIPE, {"API_KEY": 1}),
+    ("secret", "GitHub-токен в env-строке", "GITHUB_" + f"TOKEN={_GHP}", {"API_KEY": 1}),
+    ("secret", "Google-ключ", f"ключ {_GOOGLE} устарел", {"API_KEY": 1}),
+    ("secret", "Vault-токен", f"токен хранилища {_VAULT} истёк", {"SECRET_TOKEN": 1}),
+    ("secret", "JWT-токен", f"Authorization: Bearer {_JWT}", {"SECRET_TOKEN": 1}),
+    ("secret", "Basic-авторизация", f"заголовок Authorization: {_BASIC} в логе",
+     {"SECRET_TOKEN": 1}),
+    ("secret", "PEM-блок", f"лог содержит {_PEM}\nконец файла", {"PRIVATE_KEY": 1}),
+    # Внутренний IP не даёт отдельного срабатывания: он внутри спана DB_DSN
+    # (слияние оставляет более узкий по вкладу тип), а маскируется вся строка.
+    ("secret", "DSN с паролем", "строка подключения postgres://app:***@10.0.0.5:5432/orders",
+     {"DB_DSN": 1}),
+    # Энтропийный барьер generic-правила: читаемые фразы не маскируются.
+    ("secret", "Негатив: слабое значение", "password: change-me", {}),
+    ("secret", "Негатив: плейсхолдеры из документации", "GITHUB_TOKEN=<your token>", {}),
+    ("secret", "Негатив: русская формулировка", "password: согласован-с-юристом", {}),
 ]
 
 
