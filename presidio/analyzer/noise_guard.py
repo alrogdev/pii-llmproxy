@@ -17,12 +17,28 @@
 доля гласных < 0.15 ИЛИ доля заглавных+цифр > 0.6 ИЛИ энтропия > 4.2.
 Вызывается на этапе dedupe (после слияния пересечений): так гейт видит
 финальный спан, как он уйдёт в шлюз, и не спорит с распознавателями.
+
+Отдельно отсекается случай, до которого эти признаки не достают: спан
+PERSON/LOCATION, целиком лежащий внутри кандидата-блоба
+(`[A-Za-z0-9+/=_-]{64,}`). Массив base64-строк из чата или лога даёт куски
+вроде `YvRgiwg`, где гласных как раз хватает, чтобы пройти порог, — «имя»
+оставалось в ответе (15 чистых блобов подряд давали 12 ложных спанов).
+Внутри блоба человекописного текста быть не может по построению: там либо
+закодированные данные, либо мусор, и единственное, чему мы верим, — NER-проход
+детектора по раскодированному тексту.
+
+Регулярка блоба здесь НЕ дублируется, а импортируется из `encoded_blob.py`:
+своя копия алфавита разошлась бы с детектором при первой правке, и тогда гейт
+либо пропускал бы блоб, либо срезал открытый текст.
 """
 
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
 from typing import Any, List
+
+from encoded_blob import BLOB_RE
 
 # Короткие слова не проверяем: там осмысленные имена («Пётр», «Олег», «Иван»),
 # а случайных строк такой длины модель почти не ловит.
@@ -98,17 +114,60 @@ def _is_noise(span_text: str) -> bool:
     return False
 
 
+def _blob_bounds(text: str):
+    """Начала и концы кандидатов-блобов в тексте, по возрастанию.
+
+    Регулярка импортирована из `encoded_blob.py` — тот же алфавит, по которому
+    детектор решает, что перед ним закодированный блоб. Отдельные списки нужны
+    ради bisect: спанов бывает много, а блобов в длинном промпте — сотни.
+    """
+    starts: List[int] = []
+    ends: List[int] = []
+    for match in BLOB_RE.finditer(text):
+        starts.append(match.start())
+        ends.append(match.end())
+    return starts, ends
+
+
+def _inside_blob(start: int, end: int, blob_starts: List[int], blob_ends: List[int]) -> bool:
+    """Лежит ли спан целиком внутри одного кандидата-блоба.
+
+    Матчи регулярки не пересекаются и отсортированы, поэтому достаточно
+    последнего блоба, начавшегося не позже спана: если он не накрывает спан,
+    не накроет и никакой другой.
+
+    Частичное перекрытие блобом НЕ считается ложным срабатыванием: такой спан
+    наполовину состоит из открытого текста, и срезать его целиком значило бы
+    оставить половину реальных ПДн без маски.
+    """
+    index = bisect_right(blob_starts, start) - 1
+    if index < 0:
+        return False
+    return end <= blob_ends[index]
+
+
 def filter_noise_spans(results: List[Any], text: str) -> List[Any]:
-    """Убрать из готовых спанов PERSON/LOCATION, похожие на случайные строки."""
+    """Убрать из готовых спанов PERSON/LOCATION случайные строки и куски блобов."""
     if not text:
         return results
     kept = []
+    # Интервалы блобов считаем лениво: в обычном промпте PERSON/LOCATION либо
+    # нет, либо они не проходят первый гейт, и лишний regex-проход по всему
+    # тексту на каждом запросе не нужен.
+    blob_starts: List[int] = []
+    blob_ends: List[int] = []
+    bounds_ready = False
     for item in results:
         if item.entity_type not in ("PERSON", "LOCATION"):
             kept.append(item)
             continue
         span_text = text[item.start:item.end]
         if _is_noise(span_text):
+            continue
+        if not bounds_ready:
+            blob_starts, blob_ends = _blob_bounds(text)
+            bounds_ready = True
+        if _inside_blob(item.start, item.end, blob_starts, blob_ends):
             continue
         kept.append(item)
     return kept
