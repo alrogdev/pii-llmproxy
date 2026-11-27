@@ -156,7 +156,7 @@ docker compose exec litellm python /tmp/review2_regression.py   # 11/11
 
 ## 6. Вспомогательные
 
-Четыре скрипта для решений, которые нельзя принять «на глаз». Запускаются
+Пять скриптов для решений, которые нельзя принять «на глаз». Запускаются
 внутри контейнеров, результат — таблица в stdout.
 
 ### `compare_ner.py` — какую NER-модель брать
@@ -222,6 +222,23 @@ docker compose cp presidio/tests/latency_probe.py litellm:/tmp/
 docker compose exec litellm python /tmp/latency_probe.py
 ```
 
+### `blob_budget_probe.py` — сколько NER-проходов стоит блоб
+
+Матрица проверяет результат — какие спаны вернулись, — а бюджет «10
+NER-проходов на запрос» это стоимость: ошибка в нём на спаны не влияет,
+поэтому и нужен отдельный пробник. Движок подменяется стабом, который
+считает вызовы `analyze`; исторически бюджет списывался только на блобы
+с найденными ПДн, и 30 «чистых» блобов давали 30 полных проходов при любом
+лимите (теперь 30 блобов при budget=2 → 2 прохода). Заодно проверяется,
+что `ENCODED_BLOB` не уходит во внутренний `analyze` (иначе WARNING на
+каждый блоб и 500 при единственном типе) и что исчерпание бюджета видно
+в логе.
+
+```bash
+docker compose cp presidio/tests/blob_budget_probe.py presidio-analyzer:/tmp/
+docker compose exec presidio-analyzer python /tmp/blob_budget_probe.py   # OK: 6/6
+```
+
 ## Как добавить кейс
 
 ```python
@@ -253,7 +270,7 @@ tools/verify.sh --paid     # плюс сквозные вызовы модели
 Вручную:
 
 ```bash
-docker compose exec litellm python /tmp/test_matrix.py         # 84/84
+docker compose exec litellm python /tmp/test_matrix.py         # 87/87
 docker compose exec litellm python /tmp/review_regression.py   # 11/11
 docker compose exec litellm python /tmp/review2_regression.py  # 11/11
 docker compose exec litellm python /tmp/e2e_matrix.py          # 8/8 (платно)
