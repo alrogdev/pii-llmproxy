@@ -8,6 +8,10 @@
 
 Скрипт выполняется на этапе сборки. Если анкор не найден — падаем с ошибкой:
 образ без распознавателей молча собрать нельзя.
+
+Здесь же ставится нормализация текста перед анализом: '|' и типографские
+символы (дефисы, небазовые пробелы, zero-width) заменяются 1:1, чтобы
+распознаватели их видели, а смещения спанов оставались валидными.
 """
 
 import sys
@@ -33,12 +37,32 @@ INJECT = (
 )
 MARKER = "LatinSpacyRecognizer()"
 NORMALIZE_ANCHOR = "                batch = req_data.text if batch_request else [req_data.text]"
-NORMALIZE_REPLACEMENT = (
-    "                # '|' ломает NER на markdown-таблицах: меняем на пробел,\n"
-    "                # длина сохраняется, поэтому смещения остаются валидными\n"
-    "                # для оригинального текста (LiteLLM режет по ним).\n"
+# Таблица строго 1:1 (символ → символ): длина текста после замены не меняется,
+# иначе смещения спанов «поедут» и LiteLLM разрежет текст не в тех местах.
+# Дефисоподобные ломают шаблоны телефонов/СНИЛС, прочие пробелы и zero-width —
+# шаблоны с границами слов; всё это распознаватели не видят в исходном виде.
+NORMALIZE_MAP_CODE = (
+    "                # '|' ломает NER на markdown-таблицах; типографские дефисы\n"
+    "                # (U+2010-2015, минус, FE63), небазовые пробелы и zero-width\n"
+    "                # не совпадают с шаблонами телефонов/ИНН. Меняем по таблице\n"
+    "                # 1:1 через t.translate: длина сохраняется, поэтому смещения\n"
+    "                # остаются валидными для оригинального текста (LiteLLM режет\n"
+    "                # по ним), а raw_text уходит в clamp_to_cells как есть.\n"
+    "                _UNI_TO_ASCII = {\n"
+    "                    # '|' ломает NER на markdown-таблицах\n"
+    "                    0x7C: ' ',\n"
+    "                    # дефисоподобные -> '-'\n"
+    "                    0x2010: '-', 0x2011: '-', 0x2012: '-', 0x2013: '-',\n"
+    "                    0x2014: '-', 0x2015: '-', 0x2212: '-', 0xFE63: '-',\n"
+    "                    # прочие пробелы -> ' '\n"
+    "                    0x00A0: ' ', 0x2007: ' ', 0x2009: ' ', 0x202F: ' ',\n"
+    "                    0x205F: ' ', 0x3000: ' ',\n"
+    "                    # zero-width -> ' ' (просто удалить нельзя: сместятся индексы)\n"
+    "                    0x200B: ' ', 0x200C: ' ', 0x200D: ' ', 0xFEFF: ' ',\n"
+    "                    0x2060: ' ',\n"
+    "                }\n"
     "                _raw_text = req_data.text if batch_request else [req_data.text]\n"
-    "                batch = [t.replace('|', ' ') if isinstance(t, str) else t for t in _raw_text]"
+    "                batch = [t.translate(_UNI_TO_ASCII) if isinstance(t, str) else t for t in _raw_text]"
 )
 
 DEDUPE_ANCHOR = (
@@ -68,12 +92,12 @@ if MARKER not in source:
         sys.exit(f"ERROR: anchor found {count} times in {PATH}; presidio app.py changed")
     source = source.replace(ANCHOR, INJECT + ANCHOR)
 
-# 2. Нормализация '|' перед анализом (смещения не меняются)
-if "t.replace('|', ' ')" not in source:
+# 2. Нормализация символов перед анализом (смещения не меняются)
+if "_UNI_TO_ASCII" not in source:
     count = source.count(NORMALIZE_ANCHOR)
     if count != 1:
         sys.exit(f"ERROR: normalize anchor found {count} times in {PATH}")
-    source = source.replace(NORMALIZE_ANCHOR, NORMALIZE_REPLACEMENT)
+    source = source.replace(NORMALIZE_ANCHOR, NORMALIZE_MAP_CODE)
 
 # 3. Снятие пересекающихся спанов (два распознавателя на одно ФИО и т.п.)
 if "dedupe_overlaps" not in source:
@@ -86,6 +110,6 @@ open(PATH, "w", encoding="utf-8").write(source)
 
 check = open(PATH, encoding="utf-8").read()
 assert MARKER in check and "get_extra_recognizers" in check
-assert "t.replace('|', ' ')" in check
+assert "_UNI_TO_ASCII" in check
 assert "dedupe_overlaps" in check
 print("patched", PATH)
