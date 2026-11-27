@@ -1,14 +1,14 @@
 # Тестирование
 
-Шесть наборов, 133 проверки: дымовой (инфраструктура), матрица распознавания
-(87 кейсов, вкл. секреты и закодированные блобы), два регрессионных (11 + 11), сквозной путь (8 сценариев) и точечные
+Шесть наборов, 134 проверки: дымовой (инфраструктура), матрица распознавания
+(88 кейсов, вкл. секреты и закодированные блобы), два регрессионных (11 + 11), сквозной путь (8 сценариев) и точечные
 проверки (8). Все — обычные Python-скрипты без внешних зависимостей: работают
 сетевым стеком Python внутри контейнера LiteLLM.
 
 | Набор | Проверок | Стоимость | Что проверяет |
 |---|---|---|---|
 | `smoke.py` | 8 | 3 вызова модели | сервисы живы, цикл работает |
-| `test_matrix.py` | 87 | бесплатно | распознавание по типам сущностей (вкл. Unicode-нормализацию, секреты, закодированные блобы и шумовой гейт) |
+| `test_matrix.py` | 88 | бесплатно | распознавание по типам сущностей (вкл. Unicode-нормализацию, секреты, закодированные блобы и шумовой гейт) |
 | `analyzer_probe.py` | — | бесплатно | диагностика: спаны и score |
 | `review_regression.py` | 11 | бесплатно | находки ревью №1 |
 | `review2_regression.py` | 11 | бесплатно | находки ревью №2 |
@@ -54,7 +54,7 @@ for f in presidio/tests/*.py; do docker compose cp "$f" "litellm:/tmp/$(basename
 docker compose cp presidio/tests/smoke.py litellm:/tmp/smoke.py
 ```
 
-## 1. `test_matrix.py` — распознавание (87 кейсов)
+## 1. `test_matrix.py` — распознавание (88 кейсов)
 
 Самый важный набор. Проверяет **тип и количество** найденных сущностей на
 подготовленных фразах: падежи ФИО, инициалы, латиница, 6 форматов телефона,
@@ -67,13 +67,13 @@ docker compose exec litellm python /tmp/test_matrix.py
 ```
 
 ```
-{"passed": 87, "failed": 0, "total": 87}
+{"passed": 88, "failed": 0, "total": 88}
 ```
 
 Провал печатается строкой `FAIL <категория> «<название>»: ожидалось {...},
 получено {...}` — по ней сразу видно, какой распознаватель просел.
 
-Покрытие по типам (87 кейсов):
+Покрытие по типам (88 кейсов):
 
 | Категория | Кейсов | Сущность |
 |---|---|---|
@@ -91,7 +91,7 @@ docker compose exec litellm python /tmp/test_matrix.py
 | `mixed` | 7 | несколько сущностей, таблицы, JSON, два ИНН в блоке |
 | `secret` | 12 | `API_KEY` (AWS, Stripe, GitHub, Google), `SECRET_TOKEN` (Vault, JWT, Basic), `PRIVATE_KEY` (PEM), `DB_DSN` + негативы по энтропии |
 | `blob` | 5 | `ENCODED_BLOB` — base64/urlsafe/hex с ПДн (по одному спану на весь блоб) + негативы (декод без ПДн, хеш) |
-| `noise` | 3 | гейт шума: обрывок base64 (ожидалось `{}`), AWS-идентификатор → `API_KEY`, JWT → `SECRET_TOKEN` (без ложных PERSON/LOCATION) |
+| `noise` | 4 | гейт шума: обрывок base64 и массив из 15 чистых блобов (ожидалось `{}`), AWS-идентификатор → `API_KEY`, JWT → `SECRET_TOKEN` (без ложных PERSON/LOCATION) |
 | `negative` | 6 | артикулы, коды ошибок, неизвестная валюта, версия ПО — **ожидается пусто** (3 негатива секретов — в `secret`) |
 
 ## 2. `analyzer_probe.py` — что именно видит анализатор
@@ -270,7 +270,7 @@ tools/verify.sh --paid     # плюс сквозные вызовы модели
 Вручную:
 
 ```bash
-docker compose exec litellm python /tmp/test_matrix.py         # 87/87
+docker compose exec litellm python /tmp/test_matrix.py         # 88/88
 docker compose exec litellm python /tmp/review_regression.py   # 11/11
 docker compose exec litellm python /tmp/review2_regression.py  # 11/11
 docker compose exec litellm python /tmp/e2e_matrix.py          # 8/8 (платно)

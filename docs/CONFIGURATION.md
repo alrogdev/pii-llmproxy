@@ -407,7 +407,7 @@ docker compose ps
 docker compose exec litellm python /tmp/analyzer_probe.py
 
 # 3. регрессия распознавания (бесплатно, только /analyze)
-docker compose exec litellm python /tmp/test_matrix.py          # 87/87
+docker compose exec litellm python /tmp/test_matrix.py          # 88/88
 docker compose exec litellm python /tmp/review2_regression.py   # 11/11
 
 # 4. сквозная проверка с реальным провайдером (платно, 8 вызовов)
