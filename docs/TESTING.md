@@ -1,12 +1,57 @@
 # Тестирование
 
-Пять наборов: два дешёвых (только `/analyze`), один платный (реальные вызовы
-модели), два регрессионных. Все — обычные Python-скрипты без зависимостей,
-кроме `requests` (есть в образе LiteLLM).
+Шесть наборов, 108 проверок: дымовой (инфраструктура), матрица распознавания
+(62 кейса), два регрессионных (11 + 11), сквозной путь (8 сценариев) и точечные
+проверки (8). Все — обычные Python-скрипты без внешних зависимостей: работают
+сетевым стеком Python внутри контейнера LiteLLM.
+
+| Набор | Проверок | Стоимость | Что проверяет |
+|---|---|---|---|
+| `smoke.py` | 8 | 3 вызова модели | сервисы живы, цикл работает |
+| `test_matrix.py` | 62 | бесплатно | распознавание по типам сущностей |
+| `analyzer_probe.py` | — | бесплатно | диагностика: спаны и score |
+| `review_regression.py` | 11 | бесплатно | находки ревью №1 |
+| `review2_regression.py` | 11 | бесплатно | находки ревью №2 |
+| `e2e_matrix.py` | 8 | 8 вызовов модели | сквозной путь, стриминг, JSON |
+| `e2e_probe.py` | 8 | 8 вызовов модели | то же, с печатью сырых ответов |
+
+## 0. `smoke.py` — дымовой тест после развёртывания
+
+Первое, что стоит запустить на новом стенде: проверяет, что живы анализатор и
+анонимизатор, что `/analyze` находит сущности, что `/anonymize` реально заменяет
+текст, что модель с обезличиванием отвечает и **возвращает оригиналы**, что
+стриминг принимается и что контрольная модель без guardrail не затронута.
+
+```bash
+docker compose cp presidio/tests/smoke.py litellm:/tmp/smoke.py
+docker compose exec litellm python /tmp/smoke.py
+```
+
+```
+[OK ] analyzer /health — 200 Presidio Analyzer service is up
+[OK ] anonymizer /health — 200 Presidio Anonymizer service is up
+[OK ] analyzer /analyze — 200 ['CREDIT_CARD', 'EMAIL_ADDRESS', 'INN_RU', ...]
+[OK ] anonymizer /anonymize — 200 Клиент: <PERSON>, паспорт <PASSPORT_RF>, ...
+[OK ] chat-pii: ответ получен — 200
+[OK ] chat-pii: оригиналы восстановлены — Клиент: Иванов Пётр Сергеевич, ...
+[OK ] streaming-запрос принят — 200
+[OK ] контрольная модель не затронута — 200
+{"passed": 8, "total": 8}
+```
+
+Если имена моделей у вас другие — задайте `OBF_MODEL` и `PLAIN_MODEL`:
+
+```bash
+docker compose exec -e OBF_MODEL=my-pii-alias -e PLAIN_MODEL=my-alias litellm python /tmp/smoke.py
+```
+
+Первые четыре проверки работают без обращения к модели: на них видно, что
+проблема в Presidio, а не в провайдере.
 
 ```bash
 cd /opt/pii-llmproxy
 for f in presidio/tests/*.py; do docker compose cp "$f" "litellm:/tmp/$(basename "$f")"; done
+docker compose cp presidio/tests/smoke.py litellm:/tmp/smoke.py
 ```
 
 ## 1. `test_matrix.py` — распознавание (62 кейса)
@@ -28,8 +73,23 @@ docker compose exec litellm python /tmp/test_matrix.py
 Провал печатается строкой `FAIL <категория> «<название>»: ожидалось {...},
 получено {...}` — по ней сразу видно, какой распознаватель просел.
 
-Категории: `person`, `phone`, `email`, `inn`, `snils`, `ogrn`, `passport`,
-`card`, `account`, `address`, `ip`, `mixed`, `negative`, `streaming-context`.
+Покрытие по типам (62 кейса):
+
+| Категория | Кейсов | Сущность |
+|---|---|---|
+| `person` | 6 | `PERSON` — падежи, инициалы, латиница, трижды в тексте |
+| `phone` | 8 | `PHONE_RF` — `+7`/`8`, скобки, дефисы, слитно |
+| `email` | 4 | `EMAIL_ADDRESS` — плюс-теги, поддомены |
+| `inn` | 7 | `INN_RU` — 10/12 цифр, с пробелами, невалидные КС |
+| `snils` | 3 | `SNILS` — с разделителями и без |
+| `passport` | 5 | `PASSPORT_RF` — «серия … номер …», слитно, контекст |
+| `card` | 4 | `CREDIT_CARD` — пробелы, дефисы, LUHN |
+| `ogrn` | 2 | `OGRN`, `OGRNIP` |
+| `account` | 5 | `BANK_ACCOUNT_RF` — сплошняком, по разрядам, экзотические валюты |
+| `address` | 2 | `LOCATION` — город, адрес целиком |
+| `ip` | 3 | `IP_ADDRESS` — IPv4, в тексте |
+| `mixed` | 7 | несколько сущностей, таблицы, JSON, два ИНН в блоке |
+| `negative` | 6 | артикулы, коды ошибок, неизвестная валюта, версия ПО — **ожидается пусто** |
 
 ## 2. `analyzer_probe.py` — что именно видит анализатор
 

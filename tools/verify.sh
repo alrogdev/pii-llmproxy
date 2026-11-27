@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Приёмочная проверка стенда одной командой.
 #
-#   tools/verify.sh          # бесплатные наборы (только /analyze)
+#   tools/verify.sh          # дымовой тест + бесплатные наборы
 #   tools/verify.sh --paid   # плюс сквозные вызовы модели (тратит бюджет)
 #
 # Требует запущенный стек (docker compose up -d) и права на docker.
@@ -36,6 +36,9 @@ if docker compose ps --format '{{.Status}}' | grep -qE 'unhealthy|Exit|Restartin
     echo "  FAIL: есть нездоровые или перезапускающиеся сервисы"
     fail=1
 fi
+
+echo "== дымовой тест (3 вызова модели) =="
+run smoke.py
 
 echo "== распознавание =="
 run test_matrix.py

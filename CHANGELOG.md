@@ -32,7 +32,8 @@
   перекрытие 4096) и таймаут 30 с.
 - Docker Compose стек из 5 сервисов: Caddy, LiteLLM, Postgres, анализатор,
   анонимизатор. Порты Presidio не публикуются.
-- Тесты: `test_matrix.py` (62 кейса), `e2e_matrix.py` (8 сценариев),
+- Тесты: `smoke.py` (дымовой тест после развёртывания, 8 проверок),
+  `test_matrix.py` (62 кейса), `e2e_matrix.py` (8 сценариев),
   `e2e_probe.py`, `analyzer_probe.py`, `review_regression.py` (11),
   `review2_regression.py` (11), плюс вспомогательные замеры.
 - Документация: установка, настройка, архитектура, обоснование решений,

@@ -412,6 +412,11 @@ curl -s https://llm-gateway.example.com/v1/chat/completions \
 ### 10.3 Автоматические проверки
 
 ```bash
+# дымовой тест: сервисы живы + цикл маскировки работает (8 проверок, 3 вызова модели)
+docker compose cp presidio/tests/smoke.py litellm:/tmp/
+docker compose exec litellm python /tmp/smoke.py           # ожидается 8/8
+
+# матрица распознавания: 62 кейса, бесплатно
 docker compose cp presidio/tests/test_matrix.py litellm:/tmp/
 docker compose exec litellm python /tmp/test_matrix.py     # ожидается 62/62
 ```
