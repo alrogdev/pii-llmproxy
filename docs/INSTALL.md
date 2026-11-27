@@ -51,6 +51,25 @@ free -g | head -2          # Mem: >= 6
 df -h /                    # Avail: >= 10G
 ```
 
+### 1.1 Что откуда скачивается
+
+| Компонент | Источник | Размер | Когда |
+|---|---|---|---|
+| LiteLLM | `ghcr.io/berriai/litellm:v1.108.0` | ~1.4 ГБ | `docker compose up` |
+| Presidio analyzer (база) | `mcr.microsoft.com/presidio-analyzer:2.2.362` | ~2.8 ГБ | `docker build` |
+| Presidio anonymizer | `mcr.microsoft.com/presidio-anonymizer:2.2.362` | ~250 МБ | `docker compose up` |
+| Postgres | `postgres:16-alpine` | ~240 МБ | `docker compose up` |
+| Caddy | `caddy:2-alpine` | ~25 МБ | `docker compose up` |
+| `ru_core_news_lg` | внутри `docker build` (spaCy models) | ~500 МБ | `docker build` |
+| `en_core_web_lg` | уже в базовом образе Presidio | — | — |
+| `ru_pii` (ФИО/адреса) | Hugging Face, пин по коммиту | ~640 МБ | шаг 5, **до** сборки |
+| `presidio-ru-recognizers` | в репозитории (`presidio/analyzer/ru-rec`) | ~40 КБ | — |
+
+Все образы — публичные, регистрация и токены не нужны. Модели скачиваются
+один раз; дальше стек работает без внешней сети (кроме вызовов провайдера).
+
+Итого на диске: ~6 ГБ образов + 640 МБ модели + БД.
+
 ---
 
 ## 2. Подготовка сервера
@@ -194,6 +213,61 @@ print('модели:', spacy.util.get_installed_models())"
 ```
 
 ---
+
+## 6.1 Что именно патчится и почему
+
+Наша логика живёт в двух местах: **модули** (новые файлы, ничего не ломают) и
+**патч `app.py`** штатного образа Presidio (три вставки по анкорам). Патч делает
+`register_ru.py` на этапе сборки.
+
+| # | Анкор в `/app/app.py` | Что вставляется | Зачем |
+|---|---|---|---|
+| 1 | `self.batch_engine = BatchAnalyzerEngine(self.engine)` | регистрация распознавателей РФ + латиницы + PII-модели, отключение «мягкого» `BankAccountRfRecognizer` | реестр Presidio умеет только предопределённые и YAML-паттерны; произвольные классы — только кодом |
+| 2 | `batch = req_data.text if batch_request else [req_data.text]` | замена `\|` на пробел с сохранением длины | NER рвётся на markdown-таблицах; длина сохраняется, поэтому смещения остаются валидными для оригинала |
+| 3 | `for recognizer_result_list in iterator: ... results.append(...)` | `clamp_to_cells` + `dedupe_overlaps` | спаны, вылезшие за ячейку таблицы, режутся по ячейкам; пересечения объединяются |
+
+Свойства патча:
+
+- **идемпотентность** — повторный запуск ничего не дублирует (проверка по
+  маркерам `LatinSpacyRecognizer()`, `t.replace('|', ' ')`, `dedupe_overlaps`);
+- **громкий отказ** — если анкор найден не ровно один раз, сборка падает:
+  `ERROR: anchor found N times in /app/app.py; presidio app.py changed`. Это
+  защита от тихой сборки без распознавателей при обновлении базового образа;
+- **без правок в рантайме** — патч применяется к файлу в образе, поэтому
+  пересоздание контейнера его не снимает.
+
+Проверить, что патч применился:
+
+```bash
+docker compose exec presidio-analyzer python -c "
+src = open('/app/app.py', encoding='utf-8').read()
+print('регистрация:', 'get_extra_recognizers' in src)
+print('нормализация таблиц:', chr(116)+chr(46)+'replace' in src)
+print('dedupe:', 'dedupe_overlaps' in src)"
+```
+
+Все три строки должны быть `True`. В логах сборки при этом видно `patched /app/app.py`.
+
+### Если базовый образ обновился и анкор не найден
+
+```bash
+# найти актуальное место вставки в новом образе
+docker run --rm --entrypoint sh mcr.microsoft.com/presidio-analyzer:<новая-версия> -c \
+  "grep -n 'BatchAnalyzerEngine(self.engine)' /app/app.py; \
+   grep -n 'req_data.text if batch_request' /app/app.py; \
+   grep -n 'results.append(recognizer_result_list)' /app/app.py"
+```
+
+Обновите константы `ANCHOR`, `NORMALIZE_ANCHOR`, `DEDUPE_ANCHOR` в
+`presidio/analyzer/register_ru.py` под новые строки и пересоберите образ.
+Семантика вставок не меняется — меняются только «крючки».
+
+### LiteLLM не патчится
+
+Guardrail — отдельный файл, который монтируется в контейнер и подключается
+строкой `guardrail: "guardrails.presidio_failopen.FailOpenPresidioPII"`. Образ
+LiteLLM остаётся штатным: обновление = смена тега, без пересборки. Именно
+поэтому мы не форкали `litellm/proxy/guardrails/guardrail_hooks/presidio.py`.
 
 ## 7. Конфигурация LiteLLM
 

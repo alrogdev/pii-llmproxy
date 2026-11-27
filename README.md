@@ -69,8 +69,8 @@ docker compose up -d && docker compose ps
 
 ```bash
 curl -s https://<домен>/v1/models -H "Authorization: Bearer $LITELLM_MASTER_KEY"
-docker compose cp presidio/tests/test_matrix.py litellm:/tmp/
-docker compose exec litellm python /tmp/test_matrix.py     # 62/62
+tools/verify.sh                                           # 62/62 + 11/11 + 11/11
+tools/verify.sh --paid                                    # плюс 8/8 (тратит бюджет)
 ```
 
 Подробно, с проверками на каждом шаге и диагностикой —

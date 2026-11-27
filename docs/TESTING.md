@@ -121,6 +121,15 @@ CASES = [
 
 ## Минимальный приёмочный прогон
 
+Одной командой (копирует тесты в контейнер и прогоняет бесплатные наборы):
+
+```bash
+tools/verify.sh            # распознавание + регрессии + проверка FAIL-OPEN
+tools/verify.sh --paid     # плюс сквозные вызовы модели
+```
+
+Вручную:
+
 ```bash
 docker compose exec litellm python /tmp/test_matrix.py         # 62/62
 docker compose exec litellm python /tmp/review_regression.py   # 11/11

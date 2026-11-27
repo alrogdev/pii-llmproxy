@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Приёмочная проверка стенда одной командой.
+#
+#   tools/verify.sh          # бесплатные наборы (только /analyze)
+#   tools/verify.sh --paid   # плюс сквозные вызовы модели (тратит бюджет)
+#
+# Требует запущенный стек (docker compose up -d) и права на docker.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+PAID=0
+[[ "${1:-}" == "--paid" ]] && PAID=1
+
+fail=0
+
+run() {   # run <файл> — успех, если все кейсы прошли (passed == total)
+    local file="$1"
+    docker compose cp "presidio/tests/$file" "litellm:/tmp/$file" >/dev/null
+    local out json passed total
+    out=$(docker compose exec -T litellm python "/tmp/$file" 2>&1 || true)
+    json=$(grep -oE '\{"passed":[^}]*\}' <<<"$out" | tail -1)
+    passed=$(sed -E 's/.*"passed": ([0-9]+).*/\1/' <<<"$json")
+    total=$(sed -E 's/.*"total": ([0-9]+).*/\1/' <<<"$json")
+    if [[ -n "$passed" && "$passed" == "$total" ]]; then
+        echo "  OK   $file ($passed/$total)"
+    else
+        echo "  FAIL $file — ${passed:-?}/${total:-?}"
+        grep -E 'FAIL|passed|Error|Traceback' <<<"$out" | head -10 | sed 's/^/       /'
+        fail=1
+    fi
+}
+
+echo "== состояние сервисов =="
+docker compose ps --format 'table {{.Name}}\t{{.Status}}' | sed 's/^/  /'
+if docker compose ps --format '{{.Status}}' | grep -qE 'unhealthy|Exit|Restarting'; then
+    echo "  FAIL: есть нездоровые или перезапускающиеся сервисы"
+    fail=1
+fi
+
+echo "== распознавание =="
+run test_matrix.py
+run review_regression.py
+run review2_regression.py
+
+echo "== FAIL-OPEN за последний час =="
+if docker compose logs --since 1h litellm 2>/dev/null | grep -q FAIL-OPEN; then
+    echo "  WARN: были запросы без маскировки (FAIL-OPEN) — проверьте анализатор"
+else
+    echo "  OK   FAIL-OPEN нет"
+fi
+
+if [[ $PAID -eq 1 ]]; then
+    echo "== сквозной путь (платно) =="
+    run e2e_matrix.py
+fi
+
+if [[ $fail -eq 0 ]]; then
+    echo "ИТОГ: проверки пройдены"
+else
+    echo "ИТОГ: есть провалы (см. выше)"
+fi
+exit $fail
