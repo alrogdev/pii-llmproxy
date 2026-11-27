@@ -13,7 +13,10 @@
 Рядом с дедупликацией добавляется поиск закодированных блобов
 (presidio/analyzer/encoded_blob.py): раскодированный base64/hex прогоняется
 через внутренний движок, и при наличии ПДн на блоб ставится один спан
-ENCODED_BLOB — иначе base64-вставка от лога уходит незамеченной.
+ENCODED_BLOB — иначе base64-вставка от лога уходит незамеченной. Своего
+распознавателя у типа нет, поэтому в реестр кладётся пустая заглушка
+EncodedBlobRecognizer: без неё presidio не считает сущность существующей
+и роняет запрос entities=["ENCODED_BLOB"] в 500 «No matching recognizers».
 
 Здесь же ставится нормализация текста перед анализом: '|' и типографские
 символы (дефисы, небазовые пробелы, zero-width) заменяются 1:1, чтобы
@@ -43,6 +46,15 @@ INJECT = (
     "        from secrets_recognizers import get_secret_recognizers\n"
     "        for _secret in get_secret_recognizers():\n"
     "            self.engine.registry.add_recognizer(_secret)\n"
+    # Тип ENCODED_BLOB ставит пост-обработка, а не распознаватель, но реестр
+    # presidio считает сущность существующей только при наличии распознавателя:
+    # без этой пустой заглушки запрос entities=["ENCODED_BLOB"] падает
+    # ValueError «No matching recognizers» (HTTP 500 -> шлюз с fail_open:true
+    # отдаёт промпт без маскировки), а любой блоб пишет WARNING об отсутствии
+    # распознавателя. Заглушка ничего не находит, спаны даёт find_blob_spans.
+    "        from encoded_blob import get_blob_recognizers\n"
+    "        for _blob_recognizer in get_blob_recognizers():\n"
+    "            self.engine.registry.add_recognizer(_blob_recognizer)\n"
 )
 MARKER = "LatinSpacyRecognizer()"
 NORMALIZE_ANCHOR = "                batch = req_data.text if batch_request else [req_data.text]"
@@ -140,5 +152,6 @@ assert MARKER in check and "get_extra_recognizers" in check
 assert "_UNI_TO_ASCII" in check
 assert "dedupe_overlaps" in check
 assert "find_blob_spans" in check
+assert "get_blob_recognizers" in check
 assert "get_secret_recognizers" in check
 print("patched", PATH)
