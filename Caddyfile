@@ -1,0 +1,28 @@
+# Caddy: TLS + единственная публичная точка входа.
+# Админ-панель LiteLLM (/ui, /login) закрыта по IP — откройте только из своей
+# сети/VPN. API (/v1), /health и выдача ключей не затрагиваются.
+{$LITELLM_DOMAIN} {
+	# --- Раскомментируйте и подставьте свои сети, чтобы закрыть UI ---
+	# @ui {
+	# 	path / /ui /ui/* /login /v2/login /fallback/login /sso /sso/*
+	# 	not remote_ip 203.0.113.0/24 2001:db8::/32
+	# }
+	# handle @ui {
+	# 	root * /srv/errors
+	# 	rewrite * /403.html
+	# 	file_server {
+	# 		status 403
+	# 	}
+	# }
+
+	reverse_proxy litellm:4000
+	encode gzip
+
+	log {
+		output file /data/access.log {
+			roll_size 20MiB
+			roll_keep 3
+		}
+		format json
+	}
+}

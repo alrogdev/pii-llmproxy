@@ -1,0 +1,24 @@
+# секреты и локальные конфиги
+.env
+litellm/config.yaml
+*.pem
+*.key
+
+# вендоренная модель (640 МБ) — скачивается скриптом, не коммитится
+presidio/analyzer/ru_pii/
+
+# вендоренные исходники распознавателей кладутся в репозиторий, но не кеши
+presidio/analyzer/ru-rec/.git
+presidio/analyzer/ru-rec/**/__pycache__/
+
+# мусор
+__pycache__/
+*.pyc
+*.log
+.venv/
+.idea/
+.vscode/
+.DS_Store
+
+# локальный список запрещённых подстрок
+tools/.deny_terms.local

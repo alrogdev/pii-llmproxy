@@ -1,0 +1,67 @@
+# Presidio Analyzer: единый конфиг (ANALYZER_CONF_FILE).
+# Язык только ru: LiteLLM присылает presidio_language: ru.
+# Русские распознаватели РФ регистрируются кодом при старте (register_ru.py),
+# здесь — только штатные классы Presidio, переведённые на язык ru.
+
+supported_languages:
+  - ru
+
+default_score_threshold: 0
+
+nlp_configuration:
+  nlp_engine_name: spacy
+  models:
+    - lang_code: ru
+      model_name: ru_core_news_lg
+  ner_model_configuration:
+    # spaCy ru даёт PER / LOC / ORG (без GPE/FAC).
+    model_to_presidio_entity_mapping:
+      PER: PERSON
+      PERSON: PERSON
+      LOC: LOCATION
+      GPE: LOCATION
+      FAC: LOCATION
+      LOCATION: LOCATION
+      ORG: ORGANIZATION
+      ORGANIZATION: ORGANIZATION
+    low_confidence_score_multiplier: 0.4
+    low_score_entity_names:
+      - ORGANIZATION
+    labels_to_ignore:
+      - ORGANIZATION
+      - CARDINAL
+      - DATE
+      - EVENT
+      - LANGUAGE
+      - LAW
+      - MONEY
+      - ORDINAL
+      - PERCENT
+      - PRODUCT
+      - QUANTITY
+      - WORK_OF_ART
+
+recognizer_registry:
+  global_regex_flags: 26   # DOTALL | MULTILINE | IGNORECASE
+  recognizers:
+    # NER-распознаватель для ru (PERSON, LOCATION)
+    - name: SpacyRecognizer
+      supported_languages:
+        - ru
+      type: predefined
+
+    # Язык-независимые по смыслу шаблоны, включённые для ru
+    - name: EmailRecognizer
+      supported_languages:
+        - ru
+      type: predefined
+
+    - name: CreditCardRecognizer
+      supported_languages:
+        - ru
+      type: predefined
+
+    - name: IpRecognizer
+      supported_languages:
+        - ru
+      type: predefined

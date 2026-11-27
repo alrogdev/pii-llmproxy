@@ -1,0 +1,6 @@
+# NLP-конфиг только для скачивания модели на этапе сборки (--conf_file у
+# install_nlp_models.py в 2.2.362). Рабочий конфиг анализатора — analyzer.yaml.
+nlp_engine_name: spacy
+models:
+  - lang_code: ru
+    model_name: ru_core_news_lg
