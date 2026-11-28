@@ -1,0 +1,532 @@
+{
+ "ok": true,
+ "mode_duration_s": 0.0,
+ "duration_s": 5.24,
+ "rps_observed": 11.45,
+ "n_ok": 60,
+ "n_err": 0,
+ "p50_ms": 87.16,
+ "p95_ms": 89.97,
+ "p99_ms": 91.67,
+ "max_ms": 93.04,
+ "min_ms": 81.68,
+ "requests": [
+  {
+   "latency_ms": 85.85,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 0
+  },
+  {
+   "latency_ms": 85.53,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 1
+  },
+  {
+   "latency_ms": 87.47,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 2
+  },
+  {
+   "latency_ms": 87.96,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 3
+  },
+  {
+   "latency_ms": 84.95,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 4
+  },
+  {
+   "latency_ms": 87.17,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 5
+  },
+  {
+   "latency_ms": 85.84,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 6
+  },
+  {
+   "latency_ms": 87.16,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 7
+  },
+  {
+   "latency_ms": 89.61,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 8
+  },
+  {
+   "latency_ms": 89.97,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 9
+  },
+  {
+   "latency_ms": 89.67,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 10
+  },
+  {
+   "latency_ms": 89.72,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 11
+  },
+  {
+   "latency_ms": 88.64,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 12
+  },
+  {
+   "latency_ms": 87.07,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 13
+  },
+  {
+   "latency_ms": 86.3,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 14
+  },
+  {
+   "latency_ms": 88.36,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 15
+  },
+  {
+   "latency_ms": 88.11,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 16
+  },
+  {
+   "latency_ms": 89.03,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 17
+  },
+  {
+   "latency_ms": 93.04,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 18
+  },
+  {
+   "latency_ms": 91.67,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 19
+  },
+  {
+   "latency_ms": 89.21,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 20
+  },
+  {
+   "latency_ms": 81.68,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 21
+  },
+  {
+   "latency_ms": 85.17,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 22
+  },
+  {
+   "latency_ms": 84.15,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 23
+  },
+  {
+   "latency_ms": 83.78,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 24
+  },
+  {
+   "latency_ms": 87.63,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 25
+  },
+  {
+   "latency_ms": 88.78,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 26
+  },
+  {
+   "latency_ms": 85.42,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 27
+  },
+  {
+   "latency_ms": 86.46,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 28
+  },
+  {
+   "latency_ms": 85.73,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 29
+  },
+  {
+   "latency_ms": 87.01,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 30
+  },
+  {
+   "latency_ms": 87.52,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 31
+  },
+  {
+   "latency_ms": 86.55,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 32
+  },
+  {
+   "latency_ms": 88.51,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 33
+  },
+  {
+   "latency_ms": 90.96,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 34
+  },
+  {
+   "latency_ms": 88.03,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 35
+  },
+  {
+   "latency_ms": 86.43,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 36
+  },
+  {
+   "latency_ms": 87.33,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 37
+  },
+  {
+   "latency_ms": 86.11,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 38
+  },
+  {
+   "latency_ms": 86.57,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 39
+  },
+  {
+   "latency_ms": 86.87,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 40
+  },
+  {
+   "latency_ms": 89.61,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 41
+  },
+  {
+   "latency_ms": 89.44,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 42
+  },
+  {
+   "latency_ms": 89.75,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 43
+  },
+  {
+   "latency_ms": 84.55,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 44
+  },
+  {
+   "latency_ms": 86.68,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 45
+  },
+  {
+   "latency_ms": 85.61,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 46
+  },
+  {
+   "latency_ms": 85.6,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 47
+  },
+  {
+   "latency_ms": 86.77,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 48
+  },
+  {
+   "latency_ms": 86.42,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 49
+  },
+  {
+   "latency_ms": 87.89,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 50
+  },
+  {
+   "latency_ms": 88.28,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 51
+  },
+  {
+   "latency_ms": 85.68,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 52
+  },
+  {
+   "latency_ms": 86.78,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 53
+  },
+  {
+   "latency_ms": 86.65,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 54
+  },
+  {
+   "latency_ms": 82.4,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 55
+  },
+  {
+   "latency_ms": 87.56,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 56
+  },
+  {
+   "latency_ms": 89.82,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 57
+  },
+  {
+   "latency_ms": 87.99,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 58
+  },
+  {
+   "latency_ms": 86.57,
+   "status": 200,
+   "spans": 4184,
+   "error": null,
+   "thread": 0,
+   "idx": 59
+  }
+ ],
+ "warmup_first_ms": 101.72,
+ "meta": {
+  "url": "http://m1overhead-litellm-1:4000/v1/chat/completions",
+  "length_bytes": 2046,
+  "length_chars": 1140,
+  "language": "ru",
+  "profile": "max",
+  "n_entities": 17,
+  "entity_set": [
+   "PERSON",
+   "LOCATION",
+   "EMAIL_ADDRESS",
+   "CREDIT_CARD",
+   "IP_ADDRESS",
+   "INN_RU",
+   "SNILS",
+   "OGRN",
+   "OGRNIP",
+   "PASSPORT_RF",
+   "PHONE_RF",
+   "BANK_ACCOUNT_RF",
+   "API_KEY",
+   "SECRET_TOKEN",
+   "PRIVATE_KEY",
+   "DB_DSN",
+   "ENCODED_BLOB"
+  ],
+  "seed": 20261128,
+  "concurrency": 1
+ },
+ "host_loadavg_1m": 0.92,
+ "host_loadavg_5m": 1.07,
+ "host_nproc_visible": 3,
+ "host_uptime_s": 810034.75,
+ "note": "",
+ "t_start_utc": "2026-11-28T17:48:09Z",
+ "t_end_utc": "2026-11-28T17:48:14Z"
+}

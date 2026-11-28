@@ -1,0 +1,292 @@
+{
+ "ok": true,
+ "mode_duration_s": 0.0,
+ "duration_s": 181.35,
+ "rps_observed": 0.17,
+ "n_ok": 30,
+ "n_err": 0,
+ "p50_ms": 6069.46,
+ "p95_ms": 6169.04,
+ "p99_ms": 6212.52,
+ "max_ms": 6212.52,
+ "min_ms": 5616.49,
+ "requests": [
+  {
+   "latency_ms": 6150.11,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 0
+  },
+  {
+   "latency_ms": 6169.02,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 1
+  },
+  {
+   "latency_ms": 6169.04,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 2
+  },
+  {
+   "latency_ms": 6106.75,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 3
+  },
+  {
+   "latency_ms": 6138.8,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 4
+  },
+  {
+   "latency_ms": 5888.75,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 5
+  },
+  {
+   "latency_ms": 6046.36,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 6
+  },
+  {
+   "latency_ms": 6008.95,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 7
+  },
+  {
+   "latency_ms": 6042.54,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 8
+  },
+  {
+   "latency_ms": 5729.91,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 9
+  },
+  {
+   "latency_ms": 5616.49,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 10
+  },
+  {
+   "latency_ms": 5636.4,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 11
+  },
+  {
+   "latency_ms": 6064.26,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 12
+  },
+  {
+   "latency_ms": 6069.46,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 13
+  },
+  {
+   "latency_ms": 6165.35,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 14
+  },
+  {
+   "latency_ms": 6212.52,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 15
+  },
+  {
+   "latency_ms": 6164.61,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 16
+  },
+  {
+   "latency_ms": 6132.17,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 17
+  },
+  {
+   "latency_ms": 6091.84,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 18
+  },
+  {
+   "latency_ms": 6110.28,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 19
+  },
+  {
+   "latency_ms": 6036.85,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 20
+  },
+  {
+   "latency_ms": 6030.11,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 21
+  },
+  {
+   "latency_ms": 6044.2,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 22
+  },
+  {
+   "latency_ms": 6040.32,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 23
+  },
+  {
+   "latency_ms": 6111.74,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 24
+  },
+  {
+   "latency_ms": 5929.17,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 25
+  },
+  {
+   "latency_ms": 6031.91,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 26
+  },
+  {
+   "latency_ms": 6134.16,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 27
+  },
+  {
+   "latency_ms": 6123.63,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 28
+  },
+  {
+   "latency_ms": 6123.66,
+   "status": 200,
+   "spans": 358,
+   "error": null,
+   "thread": 0,
+   "idx": 29
+  }
+ ],
+ "warmup_first_ms": 6185.19,
+ "meta": {
+  "url": "http://presidio-analyzer:3000/analyze",
+  "length_bytes": 204800,
+  "length_chars": 113582,
+  "language": "ru",
+  "profile": "max",
+  "n_entities": 17,
+  "entity_set": [
+   "PERSON",
+   "LOCATION",
+   "EMAIL_ADDRESS",
+   "CREDIT_CARD",
+   "IP_ADDRESS",
+   "INN_RU",
+   "SNILS",
+   "OGRN",
+   "OGRNIP",
+   "PASSPORT_RF",
+   "PHONE_RF",
+   "BANK_ACCOUNT_RF",
+   "API_KEY",
+   "SECRET_TOKEN",
+   "PRIVATE_KEY",
+   "DB_DSN",
+   "ENCODED_BLOB"
+  ],
+  "seed": 20261128,
+  "concurrency": 1
+ },
+ "host_loadavg_1m": 1.2,
+ "host_loadavg_5m": 1.09,
+ "host_nproc_visible": 3,
+ "host_uptime_s": 807987.58,
+ "note": "",
+ "t_start_utc": "2026-11-28T17:11:06Z",
+ "t_end_utc": "2026-11-28T17:14:07Z"
+}

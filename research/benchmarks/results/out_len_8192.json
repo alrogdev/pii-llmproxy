@@ -1,0 +1,372 @@
+{
+ "ok": true,
+ "mode_duration_s": 0.0,
+ "duration_s": 9.57,
+ "rps_observed": 4.18,
+ "n_ok": 40,
+ "n_err": 0,
+ "p50_ms": 238.81,
+ "p95_ms": 248.49,
+ "p99_ms": 250.85,
+ "max_ms": 250.85,
+ "min_ms": 230.78,
+ "requests": [
+  {
+   "latency_ms": 236.71,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 0
+  },
+  {
+   "latency_ms": 236.53,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 1
+  },
+  {
+   "latency_ms": 244.1,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 2
+  },
+  {
+   "latency_ms": 239.64,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 3
+  },
+  {
+   "latency_ms": 238.81,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 4
+  },
+  {
+   "latency_ms": 232.42,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 5
+  },
+  {
+   "latency_ms": 235.91,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 6
+  },
+  {
+   "latency_ms": 245.32,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 7
+  },
+  {
+   "latency_ms": 239.02,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 8
+  },
+  {
+   "latency_ms": 235.26,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 9
+  },
+  {
+   "latency_ms": 238.24,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 10
+  },
+  {
+   "latency_ms": 238.59,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 11
+  },
+  {
+   "latency_ms": 230.78,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 12
+  },
+  {
+   "latency_ms": 248.49,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 13
+  },
+  {
+   "latency_ms": 242.01,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 14
+  },
+  {
+   "latency_ms": 249.4,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 15
+  },
+  {
+   "latency_ms": 246.86,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 16
+  },
+  {
+   "latency_ms": 238.73,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 17
+  },
+  {
+   "latency_ms": 233.72,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 18
+  },
+  {
+   "latency_ms": 241.45,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 19
+  },
+  {
+   "latency_ms": 241.39,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 20
+  },
+  {
+   "latency_ms": 244.72,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 21
+  },
+  {
+   "latency_ms": 241.08,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 22
+  },
+  {
+   "latency_ms": 234.01,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 23
+  },
+  {
+   "latency_ms": 250.85,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 24
+  },
+  {
+   "latency_ms": 239.28,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 25
+  },
+  {
+   "latency_ms": 236.33,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 26
+  },
+  {
+   "latency_ms": 239.68,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 27
+  },
+  {
+   "latency_ms": 239.71,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 28
+  },
+  {
+   "latency_ms": 231.82,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 29
+  },
+  {
+   "latency_ms": 235.89,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 30
+  },
+  {
+   "latency_ms": 235.92,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 31
+  },
+  {
+   "latency_ms": 235.49,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 32
+  },
+  {
+   "latency_ms": 241.48,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 33
+  },
+  {
+   "latency_ms": 233.96,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 34
+  },
+  {
+   "latency_ms": 234.58,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 35
+  },
+  {
+   "latency_ms": 239.02,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 36
+  },
+  {
+   "latency_ms": 235.97,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 37
+  },
+  {
+   "latency_ms": 245.65,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 38
+  },
+  {
+   "latency_ms": 233.69,
+   "status": 200,
+   "spans": 14,
+   "error": null,
+   "thread": 0,
+   "idx": 39
+  }
+ ],
+ "warmup_first_ms": 266.43,
+ "meta": {
+  "url": "http://presidio-analyzer:3000/analyze",
+  "length_bytes": 8191,
+  "length_chars": 4553,
+  "language": "ru",
+  "profile": "max",
+  "n_entities": 17,
+  "entity_set": [
+   "PERSON",
+   "LOCATION",
+   "EMAIL_ADDRESS",
+   "CREDIT_CARD",
+   "IP_ADDRESS",
+   "INN_RU",
+   "SNILS",
+   "OGRN",
+   "OGRNIP",
+   "PASSPORT_RF",
+   "PHONE_RF",
+   "BANK_ACCOUNT_RF",
+   "API_KEY",
+   "SECRET_TOKEN",
+   "PRIVATE_KEY",
+   "DB_DSN",
+   "ENCODED_BLOB"
+  ],
+  "seed": 20261128,
+  "concurrency": 1
+ },
+ "host_loadavg_1m": 0.49,
+ "host_loadavg_5m": 0.45,
+ "host_nproc_visible": 3,
+ "host_uptime_s": 807649.02,
+ "note": "",
+ "t_start_utc": "2026-11-28T17:08:19Z",
+ "t_end_utc": "2026-11-28T17:08:28Z"
+}

@@ -1,0 +1,92 @@
+{
+ "ok": true,
+ "mode_duration_s": 0.0,
+ "duration_s": 0.37,
+ "rps_observed": 13.48,
+ "n_ok": 5,
+ "n_err": 0,
+ "p50_ms": 73.65,
+ "p95_ms": 76.56,
+ "p99_ms": 76.56,
+ "max_ms": 76.56,
+ "min_ms": 71.67,
+ "requests": [
+  {
+   "latency_ms": 73.65,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 0
+  },
+  {
+   "latency_ms": 71.67,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 1
+  },
+  {
+   "latency_ms": 72.19,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 2
+  },
+  {
+   "latency_ms": 76.56,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 3
+  },
+  {
+   "latency_ms": 76.34,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 4
+  }
+ ],
+ "warmup_first_ms": 1163.59,
+ "meta": {
+  "url": "http://presidio-analyzer:3000/analyze",
+  "length_bytes": 2046,
+  "length_chars": 1140,
+  "language": "ru",
+  "profile": "max",
+  "n_entities": 17,
+  "entity_set": [
+   "PERSON",
+   "LOCATION",
+   "EMAIL_ADDRESS",
+   "CREDIT_CARD",
+   "IP_ADDRESS",
+   "INN_RU",
+   "SNILS",
+   "OGRN",
+   "OGRNIP",
+   "PASSPORT_RF",
+   "PHONE_RF",
+   "BANK_ACCOUNT_RF",
+   "API_KEY",
+   "SECRET_TOKEN",
+   "PRIVATE_KEY",
+   "DB_DSN",
+   "ENCODED_BLOB"
+  ],
+  "seed": 20261128,
+  "concurrency": 1
+ },
+ "host_loadavg_1m": 1.72,
+ "host_loadavg_5m": 1.35,
+ "host_nproc_visible": 3,
+ "host_uptime_s": 808440.18,
+ "note": "",
+ "t_start_utc": "2026-11-28T17:21:39Z",
+ "t_end_utc": "2026-11-28T17:21:40Z"
+}

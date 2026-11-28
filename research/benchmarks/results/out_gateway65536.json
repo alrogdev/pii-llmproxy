@@ -1,0 +1,292 @@
+{
+ "ok": true,
+ "mode_duration_s": 0.0,
+ "duration_s": 71.52,
+ "rps_observed": 0.42,
+ "n_ok": 30,
+ "n_err": 0,
+ "p50_ms": 2379.97,
+ "p95_ms": 2410.3,
+ "p99_ms": 2426.7,
+ "max_ms": 2426.7,
+ "min_ms": 2348.73,
+ "requests": [
+  {
+   "latency_ms": 2354.77,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 0
+  },
+  {
+   "latency_ms": 2348.73,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 1
+  },
+  {
+   "latency_ms": 2379.47,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 2
+  },
+  {
+   "latency_ms": 2383.55,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 3
+  },
+  {
+   "latency_ms": 2375.93,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 4
+  },
+  {
+   "latency_ms": 2410.3,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 5
+  },
+  {
+   "latency_ms": 2369.57,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 6
+  },
+  {
+   "latency_ms": 2390.23,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 7
+  },
+  {
+   "latency_ms": 2369.86,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 8
+  },
+  {
+   "latency_ms": 2379.31,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 9
+  },
+  {
+   "latency_ms": 2391.51,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 10
+  },
+  {
+   "latency_ms": 2390.14,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 11
+  },
+  {
+   "latency_ms": 2390.46,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 12
+  },
+  {
+   "latency_ms": 2394.01,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 13
+  },
+  {
+   "latency_ms": 2376.13,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 14
+  },
+  {
+   "latency_ms": 2389.03,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 15
+  },
+  {
+   "latency_ms": 2408.23,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 16
+  },
+  {
+   "latency_ms": 2379.97,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 17
+  },
+  {
+   "latency_ms": 2397.32,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 18
+  },
+  {
+   "latency_ms": 2365.93,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 19
+  },
+  {
+   "latency_ms": 2407.78,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 20
+  },
+  {
+   "latency_ms": 2383.84,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 21
+  },
+  {
+   "latency_ms": 2375.05,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 22
+  },
+  {
+   "latency_ms": 2376.74,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 23
+  },
+  {
+   "latency_ms": 2403.14,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 24
+  },
+  {
+   "latency_ms": 2369.18,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 25
+  },
+  {
+   "latency_ms": 2378.62,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 26
+  },
+  {
+   "latency_ms": 2355.9,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 27
+  },
+  {
+   "latency_ms": 2387.89,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 28
+  },
+  {
+   "latency_ms": 2426.7,
+   "status": 200,
+   "spans": 86720,
+   "error": null,
+   "thread": 0,
+   "idx": 29
+  }
+ ],
+ "warmup_first_ms": 2984.99,
+ "meta": {
+  "url": "http://m1overhead-litellm-1:4000/v1/chat/completions",
+  "length_bytes": 65534,
+  "length_chars": 36350,
+  "language": "ru",
+  "profile": "max",
+  "n_entities": 17,
+  "entity_set": [
+   "PERSON",
+   "LOCATION",
+   "EMAIL_ADDRESS",
+   "CREDIT_CARD",
+   "IP_ADDRESS",
+   "INN_RU",
+   "SNILS",
+   "OGRN",
+   "OGRNIP",
+   "PASSPORT_RF",
+   "PHONE_RF",
+   "BANK_ACCOUNT_RF",
+   "API_KEY",
+   "SECRET_TOKEN",
+   "PRIVATE_KEY",
+   "DB_DSN",
+   "ENCODED_BLOB"
+  ],
+  "seed": 20261128,
+  "concurrency": 1
+ },
+ "host_loadavg_1m": 1.54,
+ "host_loadavg_5m": 2.25,
+ "host_nproc_visible": 3,
+ "host_uptime_s": 809425.43,
+ "note": "",
+ "t_start_utc": "2026-11-28T17:36:53Z",
+ "t_end_utc": "2026-11-28T17:38:05Z"
+}
