@@ -1,0 +1,15 @@
+{
+  "what": "rubert-tiny2 форма (3 слоя x 312, vocab 83828, голова token-classification из 5 меток) на СЛУЧАЙНЫХ весах; onnxruntime 1.32.0 CPU, 4 vCPU (2026-11-28). Веса случайные нарочно: латентность/RAM/размер не зависят от значений весов. Реальный контроль на том же классе железа — llaim (та же tiny2) в ONNX-DETECTION-RESEARCH.md: p50 116 мс на 1878 знаках, 3 vCPU.",
+  "source": "экспорт torch 2.15.0+cpu (opset 18, динамическая длина), квантование onnxruntime.quantization.quantize_dynamic QInt8",
+  "params_M": 29.1,
+  "size_fp32_mb": 116.4,
+  "size_int8_mb": 29.5,
+  "load_session_fp32_s": 0.03,
+  "load_session_int8_s": 0.09,
+  "latency_float32": {"128_tokens_p50_ms": 4.74, "128_tokens_p95_ms": 6.15, "256_tokens_p50_ms": 10.9, "256_tokens_p95_ms": 14.39, "512_tokens_p50_ms": 32.59, "512_tokens_p95_ms": 36.91},
+  "latency_int8": {"128_tokens_p50_ms": 3.59, "128_tokens_p95_ms": 15.67, "256_tokens_p50_ms": 8.9, "256_tokens_p95_ms": 11.05, "512_tokens_p50_ms": 32.68, "512_tokens_p95_ms": 35.73},
+  "peak_rss_clean_process_mib": {"int8_session_only": 164.4, "fp32_session_only": 151.7, "ort_import_baseline": 49.8},
+  "note_int8": "dynamic int8 на этом классе CPU ускоряет инференс слабо (−18% на 256 токенах, ±0% на 512); смысл квантования — RAM и размер дистрибутива",
+  "note_ram": "чистый процесс: python + onnxruntime + одна сессия, инференс на 256/512 токенах, ru_maxrss",
+  "probe_files": "бинарные артефакты и временный venv удалены после прогона; методика — ONNX-PRODUCT-CASE.md §11"
+}
