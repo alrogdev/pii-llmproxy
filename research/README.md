@@ -12,7 +12,8 @@
 
 | Документ | О чём |
 |---|---|
-| [COMPARISON.md](COMPARISON.md) | Прямое сравнение с `guardrails-llm-filter` (Cloud.ru): прогон нашей матрицы через их движок и обратный тест на секретах. Независимый бенчмарк на `hivetrace/pii-bench`: F1 90.7, recall 92.9 на 1401 спане; разбор провалов, сопоставление с методикой PrivAiTe |
+| [COMPARISON.md](COMPARISON.md) | Прямое сравнение с `guardrails-llm-filter` (Cloud.ru): прогон нашей матрицы через их движок и обратный тест на секретах. Независимый бенчмарк на `hivetrace/pii-bench`: F1 91.1, recall 93.2 на 1495 спанах (11 типов, образ `ru12`); разбор провалов, сопоставление с методикой PrivAiTe |
+| [NER-TRAINING-BRIEF.md](NER-TRAINING-BRIEF.md) | Постановка задачи на дообучение компактной NER (rubert-tiny2): проверенные цифры baseline и четырёх ONNX-кандидатов, что именно ограничивает NAME, состав данных `pii-bench`, протокол оценки и пороги go/no-go |
 | [benchmarks/](benchmarks/) | Скрипты, которыми получены цифры: эхо-апстрим, прогон матрицы через чужой движок, проверка секретов |
 | [ONNX-DETECTION-RESEARCH.md](ONNX-DETECTION-RESEARCH.md) | Четыре ONNX-кандидата на `pii-bench`: лучший (ruBERT-base) даёт F1 69.4 против наших 91.1, полная замена — no-go; условный go только на гибрид для edge |
 | _RUST-PROXY-EVAL.md_ | Оценка `llm-proxy-pii-rust`: точность, скорость, стоимость адаптации (в работе) |
