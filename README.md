@@ -46,6 +46,7 @@ Presidio-guardrail; русская специфика (ИНН, СНИЛС, ОГ�
 | Многошаговые диалоги | маскируется вся история, включая `system` и реплики ассистента |
 | Предсказуемые отказы | `fail_open: true/false`, лог `FAIL-OPEN` при утечке без маскировки |
 | Тесты | 212 проверок: дымовой 8, распознавание 94, юнит-наборы 31+25+15, регрессии 2×11, сквозной путь 8+9 |
+| Бенчмарк pii-bench | span-level F1 **90.7** (P 88.6 / R 92.9, микро по 10 маппируемым типам из 13) на `hivetrace/pii-bench` — 1810 незнакомых примеров; методика и просадки в [docs/COMPARISON.md](docs/COMPARISON.md#независимый-бенчмарк-hivetracepii-bench), прогон — `presidio/tests/benchmark_pii.py` |
 | Метрики | `pii_requests_total`, `pii_masked_total`, `pii_fail_open_total`, `pii_unresolved_tokens_total`, `pii_analyze_seconds` на `127.0.0.1:9090/metrics` |
 | Без утечек в БД | `store_prompts_in_spend_logs: false`, словарь токенов не сохраняется |
 

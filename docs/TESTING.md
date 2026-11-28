@@ -394,6 +394,28 @@ docker compose cp presidio/tests/blob_budget_probe.py presidio-analyzer:/tmp/
 docker compose exec presidio-analyzer python /tmp/blob_budget_probe.py   # OK: 6/6
 ```
 
+## Бенчмарк на публичном датасете (полнота)
+
+Своя матрица про «что маскируем», полноту меряет публичный
+[`hivetrace/pii-bench`](https://huggingface.co/datasets/hivetrace/pii-bench)
+(1810 примеров, 13 типов, span-разметка). Скрипт `benchmark_pii.py` сам
+скачивает датасет (JSON-API HF, кэш в `/tmp`), маппит 13 типов в наши
+сущности, прогоняет `/analyze` и считает span-level precision/recall/F1
+(точное совпадение границ и типа), разбивку по типам и сплитам, примеры
+промахов (FN) и лишних спанов (FP). Запуск — изнутри сети compose:
+
+```bash
+docker compose cp presidio/tests/benchmark_pii.py litellm:/tmp/
+docker compose exec litellm python /tmp/benchmark_pii.py   # ~30 с на 1810 запросов
+```
+
+Переменные: `ANALYZER_URL` (по умолчанию `http://presidio-analyzer:3000`),
+`PII_BENCH_CACHE` (кэш датасета), `LIMIT` (первые N примеров — smoke).
+Актуальные цифры и разбор просадок — в
+[COMPARISON.md §pii-bench](COMPARISON.md#независимый-бенчмарк-hivetracepii-bench).
+Датасет можно использовать только как «held-out» оценку, не для обучения
+(просьба авторов — иначе все цифры бенчмарка обесцениваются, включая наши).
+
 ## Как добавить кейс
 
 ```python
