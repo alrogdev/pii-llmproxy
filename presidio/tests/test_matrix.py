@@ -32,7 +32,7 @@ ENTITIES = [
 THRESHOLDS = {"ALL": 0.4, "BANK_ACCOUNT_RF": 0.3}
 
 # Проверочные значения секретов — те же форматы, что в
-# tools/compare/secrets_check.py. Собираются конкатенацией, чтобы
+# research/benchmarks/secrets_check.py. Собираются конкатенацией, чтобы
 # tools/check_public_safety.py не принимал их за настоящие ключи.
 _AWS = "AKIA" + "IOSFODNN7EXAMPLE"
 _STRIPE = "sk_" + "live_51H8xYzAbCdEfGhIjKlMnOpQrStUvWxYz012345"

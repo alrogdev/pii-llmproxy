@@ -435,7 +435,7 @@ docker compose exec litellm python /tmp/benchmark_pii.py   # ~30 с на 1810 з
 Переменные: `ANALYZER_URL` (по умолчанию `http://presidio-analyzer:3000`),
 `PII_BENCH_CACHE` (кэш датасета), `LIMIT` (первые N примеров — smoke).
 Актуальные цифры и разбор просадок — в
-[COMPARISON.md §pii-bench](COMPARISON.md#независимый-бенчмарк-hivetracepii-bench).
+[COMPARISON.md §pii-bench](../research/COMPARISON.md#независимый-бенчмарк-hivetracepii-bench).
 Датасет можно использовать только как «held-out» оценку, не для обучения
 (просьба авторов — иначе все цифры бенчмарка обесцениваются, включая наши).
 

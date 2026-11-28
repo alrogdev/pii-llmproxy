@@ -1,6 +1,6 @@
 # Сравнение движков
 
-Скрипты, которыми получены цифры в [docs/COMPARISON.md](../../docs/COMPARISON.md).
+Скрипты, которыми получены цифры в [../COMPARISON.md](../COMPARISON.md).
 
 ## Состав
 
@@ -15,7 +15,7 @@
 
 ```bash
 # 1. поднять их прокси с эхо-апстримом
-cd tools/compare
+cd research/benchmarks
 docker compose -f docker-compose.compare.yml up -d
 
 # 2. ПДн: наша матрица через их движок
@@ -42,4 +42,4 @@ docker compose -f docker-compose.compare.yml down
 
 Матрица написана под наш конвейер (счёт РФ, односложные фамилии, латиница) —
 на корпусе из секретов и структурированных идентификаторов счёт будет другим.
-Подробно — в [COMPARISON.md](../../docs/COMPARISON.md#честные-оговорки).
+Подробно — в [COMPARISON.md](../COMPARISON.md#честные-оговорки).

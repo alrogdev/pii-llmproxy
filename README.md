@@ -46,7 +46,7 @@ Presidio-guardrail; русская специфика (ИНН, СНИЛС, ОГ�
 | Многошаговые диалоги | маскируется вся история, включая `system` и реплики ассистента |
 | Предсказуемые отказы | `fail_open: true/false`, лог `FAIL-OPEN` при утечке без маскировки |
 | Тесты | 247 проверок: дымовой 8, распознавание 94, юнит-наборы 31+25+15+35, регрессии 2×11, сквозной путь 8+9 |
-| Бенчмарк pii-bench | span-level F1 **90.7** (P 88.6 / R 92.9, микро по 10 маппируемым типам из 13) на `hivetrace/pii-bench` — 1810 незнакомых примеров; методика и просадки в [docs/COMPARISON.md](docs/COMPARISON.md#независимый-бенчмарк-hivetracepii-bench), прогон — `presidio/tests/benchmark_pii.py` |
+| Бенчмарк pii-bench | span-level F1 **90.7** (P 88.6 / R 92.9, микро по 10 маппируемым типам из 13) на `hivetrace/pii-bench` — 1810 незнакомых примеров; методика и просадки в [research/COMPARISON.md](research/COMPARISON.md#независимый-бенчмарк-hivetracepii-bench), прогон — `presidio/tests/benchmark_pii.py` |
 | Метрики | `pii_requests_total`, `pii_masked_total`, `pii_fail_open_total`, `pii_unresolved_tokens_total`, `pii_analyze_seconds` на `127.0.0.1:9090/metrics` |
 | Проверка текста | `POST /pii/preview` — dry-run без вызова модели: только типы найденного и количество, без значений; см. [docs/CONFIGURATION.md §11](docs/CONFIGURATION.md#11-проверка-текста-post-piipreview) |
 | Без утечек в БД | `store_prompts_in_spend_logs: false`, словарь токенов не сохраняется |
@@ -135,9 +135,16 @@ presidio/
     ru-rec/                 vendored presidio-ru-recognizers (MIT)
     scripts/fetch_ru_pii_model.py   загрузка PII-модели (пин по коммиту)
   tests/                    9 наборов проверок (212 проверок)
-docs/                       архитектура, решения, установка, эксплуатация
+docs/                       документация продукта: установка, настройка, эксплуатация
+research/                   аналитика и обзоры: сравнения, бенчмарки, оценки движков
+  COMPARISON.md             сравнение с guardrails-llm-filter + бенчмарк pii-bench
+  benchmarks/               скрипты, которыми получены цифры сравнения
 tools/check_public_safety.py проверка репозитория на утечки
 ```
+
+Корень репозитория — это продукт: его можно развернуть, не читая `research/`.
+В `research/` — только исследования и чужие решения; там нет кода, который попадает
+в образ.
 
 ---
 
@@ -153,7 +160,7 @@ tools/check_public_safety.py проверка репозитория на уте
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | мониторинг, окна рестарта, масштабирование, бэкап |
 | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | что не покрыто и почему |
 | [docs/RISKS.md](docs/RISKS.md) | модель угроз, реестр рисков, действия при утечке |
-| [docs/COMPARISON.md](docs/COMPARISON.md) | прямое сравнение с guardrails-llm-filter: цифры прогона |
+| [research/](research/README.md) | аналитика: сравнение с guardrails-llm-filter, бенчмарк pii-bench, оценки альтернативных движков |
 | [SECURITY.md](SECURITY.md) | сообщения об уязвимостях, чек-лист усиления |
 
 ---
@@ -182,7 +189,7 @@ tools/check_public_safety.py проверка репозитория на уте
 - **секреты и ключи маскируются** в известных форматах: AWS/Stripe/GitHub/Google-
   ключи, Vault-токены, JWT, Basic-авторизация, PEM-блоки, DSN с паролем и
   «ключ: значение» по энтропии — полный список и остаточные риски в
-  [docs/LIMITATIONS.md](docs/LIMITATIONS.md §9);
+  [docs/LIMITATIONS.md](docs/LIMITATIONS.md#9-секреты-ключи-и-учётные-данные-не-маскируются);
 - при `fail_open: true` недоступность Presidio означает запрос без маскировки
   (с записью в лог).
 

@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCAN_ROOTS = ["README.md", "NOTICE", "CHANGELOG.md", "CONTRIBUTING.md",
-              "SECURITY.md", "docs", "presidio", "litellm", "preview", "tools",
+              "SECURITY.md", "docs", "research", "presidio", "litellm", "preview", "tools",
               ".github", "docker-compose.yml", "Caddyfile"]
 URL_RE = re.compile(r"https?://[A-Za-z0-9._~:/?#@!$&()*+,;=%-]+")
 TEXT_SUFFIXES = (".md", ".py", ".sh", ".yml", ".yaml")

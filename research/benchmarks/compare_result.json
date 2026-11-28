@@ -1,0 +1,767 @@
+{
+ "passed": 45,
+ "total": 62,
+ "rows": [
+  {
+   "category": "person",
+   "name": "Прямое ФИО",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "got": {
+    "PERSON": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<FIO_1>"
+  },
+  {
+   "category": "person",
+   "name": "ФИО в косвенном падеже",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "got": {
+    "PERSON": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "передайте документы <FIO_1>"
+  },
+  {
+   "category": "person",
+   "name": "Фамилия и инициалы",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "got": {
+    "PERSON": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<FIO_1>"
+  },
+  {
+   "category": "person",
+   "name": "Только фамилия в контексте",
+   "ok": false,
+   "expected": {
+    "PERSON": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "клиент Петров подписал акт"
+  },
+  {
+   "category": "person",
+   "name": "ФИО латиницей",
+   "ok": false,
+   "expected": {
+    "PERSON": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "Ivanov Petr Sergeevich"
+  },
+  {
+   "category": "person",
+   "name": "ФИО в родительном падеже",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "got": {
+    "PERSON": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "заявление <FIO_1>"
+  },
+  {
+   "category": "phone",
+   "name": "Формат +7 (XXX)",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "got": {
+    "PHONE_RF": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<PHONE_RU_1>"
+  },
+  {
+   "category": "phone",
+   "name": "Формат 8 XXX",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "got": {
+    "PHONE_RF": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<PHONE_RU_1>"
+  },
+  {
+   "category": "phone",
+   "name": "Слитный +7",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "got": {
+    "PHONE_RF": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<PHONE_RU_1>"
+  },
+  {
+   "category": "phone",
+   "name": "8(XXX) слитно",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "got": {
+    "PHONE_RF": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "тел. <PHONE_RU_1>"
+  },
+  {
+   "category": "phone",
+   "name": "Пробелы вместо дефисов",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "got": {
+    "PHONE_RF": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<PHONE_RU_1>"
+  },
+  {
+   "category": "phone",
+   "name": "Городской с контекстом",
+   "ok": false,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "тел. 495 500-55-50"
+  },
+  {
+   "category": "phone",
+   "name": "Городской без контекста",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "495 500-55-50"
+  },
+  {
+   "category": "phone",
+   "name": "Неразрывные пробелы",
+   "ok": false,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "8 916 123 45 67"
+  },
+  {
+   "category": "email",
+   "name": "Обычный",
+   "ok": true,
+   "expected": {
+    "EMAIL_ADDRESS": 1
+   },
+   "got": {
+    "EMAIL_ADDRESS": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<EMAIL_1>"
+  },
+  {
+   "category": "email",
+   "name": "С плюсом и поддоменом",
+   "ok": true,
+   "expected": {
+    "EMAIL_ADDRESS": 1
+   },
+   "got": {
+    "EMAIL_ADDRESS": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<EMAIL_1>"
+  },
+  {
+   "category": "email",
+   "name": "Верхний регистр",
+   "ok": true,
+   "expected": {
+    "EMAIL_ADDRESS": 1
+   },
+   "got": {
+    "EMAIL_ADDRESS": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "Почта: <EMAIL_1>"
+  },
+  {
+   "category": "email",
+   "name": "Маскированный (at)",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "ivanov (at) example.com"
+  },
+  {
+   "category": "inn",
+   "name": "ИНН 10 с контекстом",
+   "ok": true,
+   "expected": {
+    "INN_RU": 1
+   },
+   "got": {
+    "INN_RU": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "ИНН <INN_ORG_1>"
+  },
+  {
+   "category": "inn",
+   "name": "ИНН 10 без контекста",
+   "ok": true,
+   "expected": {
+    "INN_RU": 1
+   },
+   "got": {
+    "INN_RU": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<INN_ORG_1>"
+  },
+  {
+   "category": "inn",
+   "name": "ИНН 12 физлица",
+   "ok": true,
+   "expected": {
+    "INN_RU": 1
+   },
+   "got": {
+    "INN_RU": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "ИНН <INN_PERSON_1>"
+  },
+  {
+   "category": "inn",
+   "name": "ИНН-10 с пробелами",
+   "ok": false,
+   "expected": {
+    "INN_RU": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "ИНН 770 708 3893"
+  },
+  {
+   "category": "inn",
+   "name": "ИНН-12 с пробелами",
+   "ok": false,
+   "expected": {
+    "INN_RU": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "ИНН 5001 0073 2259"
+  },
+  {
+   "category": "inn",
+   "name": "10 цифр с неверной КС",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "1234567890"
+  },
+  {
+   "category": "snils",
+   "name": "Форматированный",
+   "ok": true,
+   "expected": {
+    "SNILS": 1
+   },
+   "got": {
+    "SNILS": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "СНИЛС <SNILS_1>"
+  },
+  {
+   "category": "snils",
+   "name": "Слитный 11 цифр",
+   "ok": true,
+   "expected": {
+    "SNILS": 1
+   },
+   "got": {
+    "SNILS": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<SNILS_1>"
+  },
+  {
+   "category": "snils",
+   "name": "С пробелами",
+   "ok": true,
+   "expected": {
+    "SNILS": 1
+   },
+   "got": {
+    "SNILS": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<SNILS_1>"
+  },
+  {
+   "category": "passport",
+   "name": "С контекстом",
+   "ok": true,
+   "expected": {
+    "PASSPORT_RF": 1
+   },
+   "got": {
+    "PASSPORT_RF": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "паспорт <PASSPORT_RF_1>"
+  },
+  {
+   "category": "passport",
+   "name": "Без контекста",
+   "ok": false,
+   "expected": {
+    "PASSPORT_RF": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "4505 678901"
+  },
+  {
+   "category": "passport",
+   "name": "Слитно 10 цифр",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "4505678901"
+  },
+  {
+   "category": "passport",
+   "name": "Серия разделена",
+   "ok": false,
+   "expected": {},
+   "got": {
+    "PASSPORT_RF": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "паспорт <PASSPORT_RF_1>"
+  },
+  {
+   "category": "passport",
+   "name": "С контекстом 'серия/номер'",
+   "ok": true,
+   "expected": {
+    "PASSPORT_RF": 1
+   },
+   "got": {
+    "PASSPORT_RF": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "серия <PASSPORT_RF_1>"
+  },
+  {
+   "category": "card",
+   "name": "С пробелами",
+   "ok": true,
+   "expected": {
+    "CREDIT_CARD": 1
+   },
+   "got": {
+    "CREDIT_CARD": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<CREDIT_CARD_1>"
+  },
+  {
+   "category": "card",
+   "name": "Слитная",
+   "ok": true,
+   "expected": {
+    "CREDIT_CARD": 1
+   },
+   "got": {
+    "CREDIT_CARD": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<CREDIT_CARD_1>"
+  },
+  {
+   "category": "card",
+   "name": "С дефисами",
+   "ok": true,
+   "expected": {
+    "CREDIT_CARD": 1
+   },
+   "got": {
+    "CREDIT_CARD": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<CREDIT_CARD_1>"
+  },
+  {
+   "category": "card",
+   "name": "Неверный Luhn",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "4111 1111 1111 1112"
+  },
+  {
+   "category": "ogrn",
+   "name": "ОГРН",
+   "ok": true,
+   "expected": {
+    "OGRN": 1
+   },
+   "got": {
+    "OGRN": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "ОГРН <OGRN_1>"
+  },
+  {
+   "category": "ogrn",
+   "name": "ОГРНИП",
+   "ok": true,
+   "expected": {
+    "OGRNIP": 1
+   },
+   "got": {
+    "OGRNIP": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "ОГРНИП <OGRNIP_1>"
+  },
+  {
+   "category": "account",
+   "name": "Р/с с контекстом",
+   "ok": false,
+   "expected": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "р/с 40702810100000000001"
+  },
+  {
+   "category": "account",
+   "name": "20 цифр без контекста",
+   "ok": false,
+   "expected": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "40702810100000000001"
+  },
+  {
+   "category": "account",
+   "name": "Счёт в польских злотых",
+   "ok": false,
+   "expected": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "счёт 40817985000000000001"
+  },
+  {
+   "category": "account",
+   "name": "Счёт по разрядам",
+   "ok": false,
+   "expected": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "р/с 40817 810 1234 5678 9012"
+  },
+  {
+   "category": "negative",
+   "name": "Валидный баланс, код валюты не из ISO",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "40817777000000000001"
+  },
+  {
+   "category": "ip",
+   "name": "Внутренний IP",
+   "ok": true,
+   "expected": {
+    "IP_ADDRESS": 1
+   },
+   "got": {
+    "IP_ADDRESS": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "сервер <IPV4_1>"
+  },
+  {
+   "category": "ip",
+   "name": "IP с портом",
+   "ok": true,
+   "expected": {
+    "IP_ADDRESS": 1
+   },
+   "got": {
+    "IP_ADDRESS": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<IPV4_1>:8080"
+  },
+  {
+   "category": "ip",
+   "name": "Версия ПО",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "версия 1.2.3"
+  },
+  {
+   "category": "address",
+   "name": "Адрес целиком",
+   "ok": true,
+   "expected": {
+    "LOCATION": 1
+   },
+   "got": {
+    "LOCATION": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<ADDRESS_1>"
+  },
+  {
+   "category": "address",
+   "name": "Питер",
+   "ok": true,
+   "expected": {
+    "LOCATION": 1
+   },
+   "got": {
+    "LOCATION": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "г. Санкт-Петербург, <ADDRESS_1>"
+  },
+  {
+   "category": "negative",
+   "name": "Артикулы, дата, сумма",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "Артикул 1234567890, дата 27.11.2026, сумма 1 000 000,50"
+  },
+  {
+   "category": "negative",
+   "name": "Хеш SHA-1",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [
+    "SOURCEGRAPH_ACCESS_TOKEN"
+   ],
+   "masked": "hash <SOURCEGRAPH_ACCESS_TOKEN_1>"
+  },
+  {
+   "category": "negative",
+   "name": "GUID",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "550e8400-e29b-41d4-a716-446655440000"
+  },
+  {
+   "category": "negative",
+   "name": "Время и температура",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "время 12:34:56, на улице +7 градусов"
+  },
+  {
+   "category": "negative",
+   "name": "Заказ на 20 цифр (не счёт)",
+   "ok": true,
+   "expected": {},
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "Заказ 12345678901234567890"
+  },
+  {
+   "category": "account",
+   "name": "Номер, похожий на счёт",
+   "ok": false,
+   "expected": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "Заказ 40702810100000000003"
+  },
+  {
+   "category": "inn",
+   "name": "ИНН в составе кода (КС валидна)",
+   "ok": true,
+   "expected": {
+    "INN_RU": 1
+   },
+   "got": {
+    "INN_RU": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "ошибка 500, код <INN_ORG_1>-ERR"
+  },
+  {
+   "category": "mixed",
+   "name": "Строка с тремя сущностями",
+   "ok": true,
+   "expected": {
+    "PERSON": 1,
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1
+   },
+   "got": {
+    "PERSON": 1,
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "Клиент <FIO_1>, тел. <PHONE_RU_1>, e-mail <EMAIL_1>."
+  },
+  {
+   "category": "mixed",
+   "name": "ПДн внутри JSON",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1,
+    "INN_RU": 1
+   },
+   "got": {
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1,
+    "INN_RU": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "{\"phone\":\"<PHONE_RU_1>\",\"email\":\"<EMAIL_1>\",\"inn\":\"<INN_ORG_1>\"}"
+  },
+  {
+   "category": "mixed",
+   "name": "Латиница в markdown-таблице",
+   "ok": false,
+   "expected": {
+    "PERSON": 1,
+    "PHONE_RF": 1
+   },
+   "got": {
+    "PHONE_RF": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "| Ivanov Petr | <PHONE_RU_1> |"
+  },
+  {
+   "category": "mixed",
+   "name": "Кириллица в markdown-таблице",
+   "ok": true,
+   "expected": {
+    "PERSON": 1,
+    "PHONE_RF": 1
+   },
+   "got": {
+    "PERSON": 1,
+    "PHONE_RF": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "| ФИО | Телефон |\n|---|---|\n| <FIO_1> | <PHONE_RU_1> |"
+  },
+  {
+   "category": "mixed",
+   "name": "Одно ФИО трижды",
+   "ok": false,
+   "expected": {
+    "PERSON": 3
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "Иванов, Иванов и снова Иванов"
+  },
+  {
+   "category": "mixed",
+   "name": "Два ИНН в одном блоке цифр",
+   "ok": false,
+   "expected": {
+    "INN_RU": 2
+   },
+   "got": {},
+   "unknown_placeholders": [],
+   "masked": "770 708 3893 5001 0073 2259"
+  },
+  {
+   "category": "mixed",
+   "name": "Все 12 сущностей",
+   "ok": false,
+   "expected": {
+    "PERSON": 1,
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1,
+    "INN_RU": 1,
+    "SNILS": 1,
+    "PASSPORT_RF": 1,
+    "CREDIT_CARD": 1,
+    "OGRN": 1,
+    "OGRNIP": 1,
+    "BANK_ACCOUNT_RF": 1,
+    "IP_ADDRESS": 1,
+    "LOCATION": 1
+   },
+   "got": {
+    "PERSON": 1,
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1,
+    "INN_RU": 1,
+    "SNILS": 1,
+    "PASSPORT_RF": 1,
+    "CREDIT_CARD": 1,
+    "OGRN": 1,
+    "OGRNIP": 1,
+    "IP_ADDRESS": 1
+   },
+   "unknown_placeholders": [],
+   "masked": "<FIO_1>, <PHONE_RU_1>, <EMAIL_1>, ИНН <INN_ORG_1>, СНИЛС <SNILS_1>, паспорт <PASSPORT_RF_1>, карта <CREDIT_CARD_1>, ОГРН <OGRN_1>, ОГРНИП <OGRNIP_1>, р/с 40702810100000000001, IP <IPV4_1>, г. Москва"
+  }
+ ]
+}
