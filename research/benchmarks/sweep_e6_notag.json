@@ -1,0 +1,356 @@
+{
+  "_about": "P1: rubert-tiny2 как precision-фильтр PERSON/LOCATION-спанов. Обучение на кандидатах анализатора сплита entity (80/20), порог на val, оценка строго на domain. Метрика — строгая спановая (benchmark_pii.py). Критерии задания: <90 тема закрыта, 90–92 опция, >=92 готовим интеграцию.",
+  "model": "cointegrated/rubert-tiny2",
+  "model_revision": "e8ed3b0c8bbf4fb6984c3de043bf7d2f4e5969ae",
+  "dataset": "hivetrace/pii-bench",
+  "preds_sha256": "b3dd5949d2e8185c0ae5e346a4415b2963ad8e5637e4ad10ac4696f2f26c63ad",
+  "versions": {
+    "torch": "2.5.1+cpu",
+    "transformers": "4.46.3",
+    "python": "3.11.18"
+  },
+  "seed": 42,
+  "max_len": 256,
+  "window_chars": 120,
+  "epochs": 6,
+  "batch": 16,
+  "lr": 3e-05,
+  "candidates": {
+    "train": 138,
+    "val": 33,
+    "domain": 308
+  },
+  "threshold": {
+    "value": 0.45,
+    "selection": "max фильтрованного NAME F1 на entity-val",
+    "val_best": {
+      "thr": 0.45,
+      "val_name_f1": 100.0,
+      "val_addr_f1": 80.0,
+      "val_overall_f1": 90.6,
+      "val_gold_dropped": 0,
+      "binary_f1": 0.9333
+    },
+    "grid": [
+      {
+        "thr": 0.05,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 77.4,
+        "val_overall_f1": 89.2,
+        "val_gold_dropped": 0,
+        "binary_f1": 0.918
+      },
+      {
+        "thr": 0.1,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 77.4,
+        "val_overall_f1": 89.2,
+        "val_gold_dropped": 0,
+        "binary_f1": 0.918
+      },
+      {
+        "thr": 0.15,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 77.4,
+        "val_overall_f1": 89.2,
+        "val_gold_dropped": 0,
+        "binary_f1": 0.918
+      },
+      {
+        "thr": 0.2,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 77.4,
+        "val_overall_f1": 89.2,
+        "val_gold_dropped": 0,
+        "binary_f1": 0.918
+      },
+      {
+        "thr": 0.25,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 77.4,
+        "val_overall_f1": 89.2,
+        "val_gold_dropped": 0,
+        "binary_f1": 0.918
+      },
+      {
+        "thr": 0.3,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 77.4,
+        "val_overall_f1": 89.2,
+        "val_gold_dropped": 0,
+        "binary_f1": 0.918
+      },
+      {
+        "thr": 0.35,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 77.4,
+        "val_overall_f1": 89.2,
+        "val_gold_dropped": 0,
+        "binary_f1": 0.918
+      },
+      {
+        "thr": 0.4,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 77.4,
+        "val_overall_f1": 89.2,
+        "val_gold_dropped": 0,
+        "binary_f1": 0.918
+      },
+      {
+        "thr": 0.45,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 80.0,
+        "val_overall_f1": 90.6,
+        "val_gold_dropped": 0,
+        "binary_f1": 0.9333
+      },
+      {
+        "thr": 0.5,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 80.0,
+        "val_overall_f1": 90.6,
+        "val_gold_dropped": 0,
+        "binary_f1": 0.9333
+      },
+      {
+        "thr": 0.55,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 76.9,
+        "val_overall_f1": 90.0,
+        "val_gold_dropped": 2,
+        "binary_f1": 0.9286
+      },
+      {
+        "thr": 0.6,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 57.1,
+        "val_overall_f1": 83.6,
+        "val_gold_dropped": 6,
+        "binary_f1": 0.8627
+      },
+      {
+        "thr": 0.65,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 23.5,
+        "val_overall_f1": 74.5,
+        "val_gold_dropped": 10,
+        "binary_f1": 0.766
+      },
+      {
+        "thr": 0.7,
+        "val_name_f1": 100.0,
+        "val_addr_f1": 13.3,
+        "val_overall_f1": 73.5,
+        "val_gold_dropped": 11,
+        "binary_f1": 0.7556
+      },
+      {
+        "thr": 0.75,
+        "val_name_f1": 100.0,
+        "val_addr_f1": null,
+        "val_overall_f1": 70.8,
+        "val_gold_dropped": 12,
+        "binary_f1": 0.7273
+      },
+      {
+        "thr": 0.8,
+        "val_name_f1": 81.5,
+        "val_addr_f1": null,
+        "val_overall_f1": 55.8,
+        "val_gold_dropped": 17,
+        "binary_f1": 0.5641
+      },
+      {
+        "thr": 0.85,
+        "val_name_f1": null,
+        "val_addr_f1": null,
+        "val_overall_f1": 6.2,
+        "val_gold_dropped": 28,
+        "binary_f1": 0.0
+      },
+      {
+        "thr": 0.9,
+        "val_name_f1": null,
+        "val_addr_f1": null,
+        "val_overall_f1": 6.2,
+        "val_gold_dropped": 28,
+        "binary_f1": 0.0
+      },
+      {
+        "thr": 0.95,
+        "val_name_f1": null,
+        "val_addr_f1": null,
+        "val_overall_f1": 6.2,
+        "val_gold_dropped": 28,
+        "binary_f1": 0.0
+      }
+    ]
+  },
+  "type_tag": false,
+  "training_seconds": 12.4,
+  "ckpt": {
+    "dir": "/tmp/ckpt-tmp",
+    "size_mb": 114.7
+  },
+  "latency_per_span": {
+    "n": 100,
+    "batch": 1,
+    "dtype": "float32",
+    "device": "cpu",
+    "p50_ms": 3.8,
+    "p95_ms": 12.9
+  },
+  "ram_peak_gb": 1.05,
+  "result": {
+    "per_type": {
+      "NAME": {
+        "before": {
+          "tp": 153,
+          "fp": 33,
+          "fn": 5,
+          "p": 82.3,
+          "r": 96.8,
+          "f1": 89.0
+        },
+        "after": {
+          "tp": 142,
+          "fp": 24,
+          "fn": 16,
+          "p": 85.5,
+          "r": 89.9,
+          "f1": 87.7
+        }
+      },
+      "ADDRESS": {
+        "before": {
+          "tp": 95,
+          "fp": 27,
+          "fn": 11,
+          "p": 77.9,
+          "r": 89.6,
+          "f1": 83.3
+        },
+        "after": {
+          "tp": 91,
+          "fp": 27,
+          "fn": 15,
+          "p": 77.1,
+          "r": 85.8,
+          "f1": 81.3
+        }
+      }
+    },
+    "overall": {
+      "before": {
+        "tp": 695,
+        "fp": 71,
+        "fn": 30,
+        "p": 90.7,
+        "r": 95.9,
+        "f1": 93.2
+      },
+      "after": {
+        "tp": 680,
+        "fp": 62,
+        "fn": 45,
+        "p": 91.6,
+        "r": 93.8,
+        "f1": 92.7
+      }
+    },
+    "dropped_gold_spans": [
+      {
+        "id": "s_auto_006",
+        "span": "Игорь Петров",
+        "type": "PERSON",
+        "prob": 0.4385
+      },
+      {
+        "id": "s_auto_048",
+        "span": "Константин Волков",
+        "type": "PERSON",
+        "prob": 0.4196
+      },
+      {
+        "id": "s_auto_060",
+        "span": "Виктор Лебедев",
+        "type": "PERSON",
+        "prob": 0.4468
+      },
+      {
+        "id": "s_auto_086",
+        "span": "сидоров",
+        "type": "PERSON",
+        "prob": 0.438
+      },
+      {
+        "id": "hr_068",
+        "span": "михаила соколова",
+        "type": "PERSON",
+        "prob": 0.3577
+      },
+      {
+        "id": "hr_090",
+        "span": "дмитрия кузнецова",
+        "type": "PERSON",
+        "prob": 0.4024
+      },
+      {
+        "id": "hr_095",
+        "span": "анны васильевой",
+        "type": "PERSON",
+        "prob": 0.3827
+      },
+      {
+        "id": "hr_097",
+        "span": "михаила сидорова",
+        "type": "PERSON",
+        "prob": 0.4209
+      },
+      {
+        "id": "hr_100",
+        "span": "татьяны козловой",
+        "type": "PERSON",
+        "prob": 0.3888
+      },
+      {
+        "id": "ss_021",
+        "span": "Ольга Петрова",
+        "type": "PERSON",
+        "prob": 0.3846
+      },
+      {
+        "id": "ss_031",
+        "span": "Елена Морозова",
+        "type": "PERSON",
+        "prob": 0.4328
+      },
+      {
+        "id": "st_038",
+        "span": "ул. Гагарина 56 кв 89",
+        "type": "LOCATION",
+        "prob": 0.4397
+      },
+      {
+        "id": "st_063",
+        "span": "г. Москва ул. Мира 15 кв. 8",
+        "type": "LOCATION",
+        "prob": 0.4462
+      },
+      {
+        "id": "st_091",
+        "span": "ул. Ленина 42",
+        "type": "LOCATION",
+        "prob": 0.4396
+      },
+      {
+        "id": "st_096",
+        "span": "Тверской 15",
+        "type": "LOCATION",
+        "prob": 0.4321
+      }
+    ],
+    "dropped_gold_count": 15
+  },
+  "verdict": "не сработало"
+}
