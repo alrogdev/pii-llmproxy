@@ -113,15 +113,36 @@ def main() -> None:
     rows = load_dataset()
     print(f"датасет: {len(rows)} примеров (1810), анализатор: {ANALYZER}")
 
+    # Сплиты обязаны быть непересекающимися по id примера — иначе оценка на
+    # domain видит train-примеры (утверждение в отчёте §3 должно проверяться).
+    split_ids = defaultdict(set)
+    for r in rows:
+        split_ids[r["split"]].add(r["id"])
+    overlap = split_ids["entity"] & split_ids["domain"]
+    print(
+        f"  id сплитов: entity {len(split_ids['entity'])}, "
+        f"domain {len(split_ids['domain'])}, пересечение {len(overlap)}"
+    )
+    if overlap:
+        sys.exit(f"утечка: {len(overlap)} общих id между entity и domain")
+
     out_rows = []
     errors = 0
     t0 = time.time()
 
     def run(row):
-        return row, analyze(row["text"])
+        try:
+            return row, analyze(row["text"]), None
+        except Exception as e:  # noqa: BLE001
+            return row, None, f"{row['id']}: {e}"
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        for i, (row, preds) in enumerate(pool.map(run, rows)):
+        for i, (row, preds, err) in enumerate(pool.map(run, rows)):
+            if err is not None:
+                errors += 1
+                print(f"  ! {err}", flush=True)
+                continue
+            assert preds is not None
             out_rows.append({
                 "split": row["split"],
                 "id": row["id"],
@@ -159,6 +180,9 @@ def main() -> None:
         "dataset": "hivetrace/pii-bench",
         "analyzer_image": os.environ.get("ANALYZER_IMAGE", "unknown"),
         "collected_at": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
+        "split_ids": {s: len(v) for s, v in split_ids.items()},
+        "split_id_overlap": len(overlap),
+        "errors": errors,
         "rows": out_rows,
         "candidate_stats": {
             "n": len(candidates),

@@ -21,15 +21,15 @@
     "domain": 308
   },
   "threshold": {
-    "value": 0.55,
+    "value": 0.45,
     "selection": "max фильтрованного NAME F1 на entity-val",
     "val_best": {
-      "thr": 0.55,
+      "thr": 0.45,
       "val_name_f1": 100.0,
-      "val_addr_f1": 84.6,
-      "val_overall_f1": 93.3,
-      "val_gold_dropped": 1,
-      "binary_f1": 0.9643
+      "val_addr_f1": 80.0,
+      "val_overall_f1": 90.6,
+      "val_gold_dropped": 0,
+      "binary_f1": 0.9333
     },
     "grid": [
       {
@@ -99,10 +99,10 @@
       {
         "thr": 0.45,
         "val_name_f1": 100.0,
-        "val_addr_f1": 77.4,
-        "val_overall_f1": 89.2,
+        "val_addr_f1": 80.0,
+        "val_overall_f1": 90.6,
         "val_gold_dropped": 0,
-        "binary_f1": 0.918
+        "binary_f1": 0.9333
       },
       {
         "thr": 0.5,
@@ -115,26 +115,26 @@
       {
         "thr": 0.55,
         "val_name_f1": 100.0,
-        "val_addr_f1": 84.6,
-        "val_overall_f1": 93.3,
-        "val_gold_dropped": 1,
-        "binary_f1": 0.9643
+        "val_addr_f1": 76.9,
+        "val_overall_f1": 90.0,
+        "val_gold_dropped": 2,
+        "binary_f1": 0.9286
       },
       {
         "thr": 0.6,
         "val_name_f1": 100.0,
-        "val_addr_f1": 80.0,
-        "val_overall_f1": 91.5,
-        "val_gold_dropped": 2,
-        "binary_f1": 0.9455
+        "val_addr_f1": 57.1,
+        "val_overall_f1": 83.6,
+        "val_gold_dropped": 6,
+        "binary_f1": 0.8627
       },
       {
         "thr": 0.65,
         "val_name_f1": 100.0,
-        "val_addr_f1": 42.1,
-        "val_overall_f1": 79.2,
-        "val_gold_dropped": 8,
-        "binary_f1": 0.8163
+        "val_addr_f1": 23.5,
+        "val_overall_f1": 74.5,
+        "val_gold_dropped": 10,
+        "binary_f1": 0.766
       },
       {
         "thr": 0.7,
@@ -154,11 +154,11 @@
       },
       {
         "thr": 0.8,
-        "val_name_f1": 54.5,
+        "val_name_f1": 81.5,
         "val_addr_f1": null,
-        "val_overall_f1": 36.8,
-        "val_gold_dropped": 22,
-        "binary_f1": 0.3529
+        "val_overall_f1": 55.8,
+        "val_gold_dropped": 17,
+        "binary_f1": 0.5641
       },
       {
         "thr": 0.85,
@@ -186,10 +186,10 @@
       }
     ]
   },
-  "type_tag": true,
-  "training_seconds": 13.5,
+  "type_tag": false,
+  "training_seconds": 12.4,
   "ckpt": {
-    "dir": "/w/ckpt",
+    "dir": "/tmp/ckpt-tmp",
     "size_mb": 114.7
   },
   "latency_per_span": {
@@ -197,10 +197,10 @@
     "batch": 1,
     "dtype": "float32",
     "device": "cpu",
-    "p50_ms": 2.9,
-    "p95_ms": 12.3
+    "p50_ms": 3.8,
+    "p95_ms": 12.9
   },
-  "ram_peak_gb": 1.06,
+  "ram_peak_gb": 1.05,
   "result": {
     "per_type": {
       "NAME": {
@@ -213,12 +213,12 @@
           "f1": 89.0
         },
         "after": {
-          "tp": 108,
-          "fp": 16,
-          "fn": 50,
-          "p": 87.1,
-          "r": 68.4,
-          "f1": 76.6
+          "tp": 142,
+          "fp": 24,
+          "fn": 16,
+          "p": 85.5,
+          "r": 89.9,
+          "f1": 87.7
         }
       },
       "ADDRESS": {
@@ -231,12 +231,12 @@
           "f1": 83.3
         },
         "after": {
-          "tp": 66,
-          "fp": 8,
-          "fn": 40,
-          "p": 89.2,
-          "r": 62.3,
-          "f1": 73.3
+          "tp": 91,
+          "fp": 27,
+          "fn": 15,
+          "p": 77.1,
+          "r": 85.8,
+          "f1": 81.3
         }
       }
     },
@@ -250,461 +250,107 @@
         "f1": 93.2
       },
       "after": {
-        "tp": 621,
-        "fp": 35,
-        "fn": 104,
-        "p": 94.7,
-        "r": 85.7,
-        "f1": 89.9
+        "tp": 680,
+        "fp": 62,
+        "fn": 45,
+        "p": 91.6,
+        "r": 93.8,
+        "f1": 92.7
       }
     },
     "dropped_gold_spans": [
       {
-        "id": "dialog_009",
-        "span": "г. Новосибирск, ул. Фрунзе 44 кв 78",
-        "type": "LOCATION",
-        "prob": 0.5491
-      },
-      {
-        "id": "dialog_012",
-        "span": "ул. Космонавтов 15 корпус 3",
-        "type": "LOCATION",
-        "prob": 0.5463
-      },
-      {
-        "id": "dialog_055",
-        "span": "ул. Ленина 45",
-        "type": "LOCATION",
-        "prob": 0.5456
-      },
-      {
-        "id": "dialog_097",
-        "span": "ул. Гоголя 28",
-        "type": "LOCATION",
-        "prob": 0.5006
-      },
-      {
-        "id": "dialog_100",
-        "span": "ул. Строителей 15",
-        "type": "LOCATION",
-        "prob": 0.5298
-      },
-      {
-        "id": "s_auto_001",
-        "span": "Алексей Морозов",
-        "type": "PERSON",
-        "prob": 0.4678
-      },
-      {
         "id": "s_auto_006",
         "span": "Игорь Петров",
         "type": "PERSON",
-        "prob": 0.4046
-      },
-      {
-        "id": "s_auto_017",
-        "span": "Владимир Кузнецов",
-        "type": "PERSON",
-        "prob": 0.51
-      },
-      {
-        "id": "s_auto_023",
-        "span": "пр. Мира 156А стр. 3",
-        "type": "LOCATION",
-        "prob": 0.51
-      },
-      {
-        "id": "s_auto_034",
-        "span": "Ирина Николаева",
-        "type": "PERSON",
-        "prob": 0.4282
-      },
-      {
-        "id": "s_auto_041",
-        "span": "Максим Григорьев",
-        "type": "PERSON",
-        "prob": 0.4477
-      },
-      {
-        "id": "s_auto_044",
-        "span": "Татьяна Орлова",
-        "type": "PERSON",
-        "prob": 0.547
+        "prob": 0.4385
       },
       {
         "id": "s_auto_048",
         "span": "Константин Волков",
         "type": "PERSON",
-        "prob": 0.3949
-      },
-      {
-        "id": "s_auto_057",
-        "span": "Алла Крылова",
-        "type": "PERSON",
-        "prob": 0.5082
-      },
-      {
-        "id": "s_auto_060",
-        "span": "ул. Тверская 5, Москва",
-        "type": "LOCATION",
-        "prob": 0.5064
+        "prob": 0.4196
       },
       {
         "id": "s_auto_060",
         "span": "Виктор Лебедев",
         "type": "PERSON",
-        "prob": 0.5187
-      },
-      {
-        "id": "s_auto_084",
-        "span": "москва, проспект вернадского 45",
-        "type": "LOCATION",
-        "prob": 0.5036
+        "prob": 0.4468
       },
       {
         "id": "s_auto_086",
         "span": "сидоров",
         "type": "PERSON",
-        "prob": 0.4094
-      },
-      {
-        "id": "bank_002",
-        "span": "Сергей Волков",
-        "type": "PERSON",
-        "prob": 0.5
-      },
-      {
-        "id": "bank_009",
-        "span": "Елена Смирнова",
-        "type": "PERSON",
-        "prob": 0.547
-      },
-      {
-        "id": "bank_014",
-        "span": "Москва, ул. Ленина 15, кв. 42",
-        "type": "LOCATION",
-        "prob": 0.5396
-      },
-      {
-        "id": "bank_044",
-        "span": "Санкт-Петербург, пр. Просвещения 80, кв. 15",
-        "type": "LOCATION",
-        "prob": 0.5053
-      },
-      {
-        "id": "bank_051",
-        "span": "Анна Соколова",
-        "type": "PERSON",
-        "prob": 0.46
-      },
-      {
-        "id": "bank_088",
-        "span": "анна смирнова",
-        "type": "PERSON",
-        "prob": 0.4961
-      },
-      {
-        "id": "bank_093",
-        "span": "дмитрий козлов",
-        "type": "PERSON",
-        "prob": 0.4765
-      },
-      {
-        "id": "del_007",
-        "span": "улица Пушкина, 23, корпус 1",
-        "type": "LOCATION",
-        "prob": 0.4831
-      },
-      {
-        "id": "del_011",
-        "span": "Екатерина Волкова",
-        "type": "PERSON",
-        "prob": 0.4652
-      },
-      {
-        "id": "del_011",
-        "span": "Садовую улицу, д 8, кв 45",
-        "type": "LOCATION",
-        "prob": 0.4998
-      },
-      {
-        "id": "del_019",
-        "span": "улица Горького 12 корп 3",
-        "type": "LOCATION",
-        "prob": 0.5395
-      },
-      {
-        "id": "del_025",
-        "span": "Арбат 25",
-        "type": "LOCATION",
-        "prob": 0.5403
-      },
-      {
-        "id": "del_029",
-        "span": "Анна Козлова",
-        "type": "PERSON",
-        "prob": 0.4475
-      },
-      {
-        "id": "del_029",
-        "span": "Ленина 67 подъезд 1",
-        "type": "LOCATION",
-        "prob": 0.5033
-      },
-      {
-        "id": "del_047",
-        "span": "Елена Михайлова",
-        "type": "PERSON",
-        "prob": 0.5324
-      },
-      {
-        "id": "del_047",
-        "span": "Пролетарская 28",
-        "type": "LOCATION",
-        "prob": 0.52
-      },
-      {
-        "id": "del_085",
-        "span": "ул. Кирова 12 под 1 кв 300",
-        "type": "LOCATION",
-        "prob": 0.5125
-      },
-      {
-        "id": "hr_063",
-        "span": "Иван Петров",
-        "type": "PERSON",
-        "prob": 0.5419
+        "prob": 0.438
       },
       {
         "id": "hr_068",
         "span": "михаила соколова",
         "type": "PERSON",
-        "prob": 0.3949
-      },
-      {
-        "id": "hr_079",
-        "span": "Лёха",
-        "type": "PERSON",
-        "prob": 0.4752
-      },
-      {
-        "id": "hr_084",
-        "span": "москва, проспект вернадского 30",
-        "type": "LOCATION",
-        "prob": 0.4913
+        "prob": 0.3577
       },
       {
         "id": "hr_090",
         "span": "дмитрия кузнецова",
         "type": "PERSON",
-        "prob": 0.4168
+        "prob": 0.4024
       },
       {
         "id": "hr_095",
         "span": "анны васильевой",
         "type": "PERSON",
-        "prob": 0.3967
+        "prob": 0.3827
       },
       {
         "id": "hr_097",
         "span": "михаила сидорова",
         "type": "PERSON",
-        "prob": 0.4279
+        "prob": 0.4209
       },
       {
         "id": "hr_100",
         "span": "татьяны козловой",
         "type": "PERSON",
-        "prob": 0.4032
-      },
-      {
-        "id": "re_004",
-        "span": "Москва, ул. Профсоюзная, д. 45, корп. 2, кв. 87, 3 подъезд",
-        "type": "LOCATION",
-        "prob": 0.4733
-      },
-      {
-        "id": "re_016",
-        "span": "Новосибирск, ул. Красный проспект, д. 78, корп. 3, кв. 156, 5 подъезд",
-        "type": "LOCATION",
-        "prob": 0.4927
-      },
-      {
-        "id": "re_018",
-        "span": "Казань, ул. Баумана, д. 56, кв. 12, 1 под",
-        "type": "LOCATION",
-        "prob": 0.4682
-      },
-      {
-        "id": "re_030",
-        "span": "Павлу Сергееву",
-        "type": "PERSON",
-        "prob": 0.5149
-      },
-      {
-        "id": "re_034",
-        "span": "Андрей Смирнов",
-        "type": "PERSON",
-        "prob": 0.5303
-      },
-      {
-        "id": "re_048",
-        "span": "Самара, ул. Московское шоссе, д. 12, корп. 2, кв. 156, 3 подъезд",
-        "type": "LOCATION",
-        "prob": 0.4897
-      },
-      {
-        "id": "re_050",
-        "span": "Дмитрий Лебедев",
-        "type": "PERSON",
-        "prob": 0.501
-      },
-      {
-        "id": "re_056",
-        "span": "Уфа, ул. Ленина, д. 56, кв. 89, 2 подъезд",
-        "type": "LOCATION",
-        "prob": 0.5238
-      },
-      {
-        "id": "ss_005",
-        "span": "Анна Смирнова",
-        "type": "PERSON",
-        "prob": 0.4617
-      },
-      {
-        "id": "ss_013",
-        "span": "Дмитрий Волков",
-        "type": "PERSON",
-        "prob": 0.4651
-      },
-      {
-        "id": "ss_015",
-        "span": "Сергей Иванов",
-        "type": "PERSON",
-        "prob": 0.4616
+        "prob": 0.3888
       },
       {
         "id": "ss_021",
         "span": "Ольга Петрова",
         "type": "PERSON",
-        "prob": 0.3632
+        "prob": 0.3846
       },
       {
         "id": "ss_031",
         "span": "Елена Морозова",
         "type": "PERSON",
-        "prob": 0.525
-      },
-      {
-        "id": "ss_037",
-        "span": "Андрей Ковалев",
-        "type": "PERSON",
-        "prob": 0.4473
-      },
-      {
-        "id": "ss_044",
-        "span": "Павел Григорьев",
-        "type": "PERSON",
-        "prob": 0.4466
-      },
-      {
-        "id": "ss_051",
-        "span": "Виктория Сидорова",
-        "type": "PERSON",
-        "prob": 0.422
-      },
-      {
-        "id": "ss_067",
-        "span": "Сергей Иванов",
-        "type": "PERSON",
-        "prob": 0.482
-      },
-      {
-        "id": "st_001",
-        "span": "ул. Ленина 45 кв 12",
-        "type": "LOCATION",
-        "prob": 0.4132
-      },
-      {
-        "id": "st_012",
-        "span": "Алексей Смирнов",
-        "type": "PERSON",
-        "prob": 0.4807
-      },
-      {
-        "id": "st_029",
-        "span": "Светлана Павлова",
-        "type": "PERSON",
-        "prob": 0.5072
+        "prob": 0.4328
       },
       {
         "id": "st_038",
         "span": "ул. Гагарина 56 кв 89",
         "type": "LOCATION",
-        "prob": 0.4027
-      },
-      {
-        "id": "st_041",
-        "span": "Анна Соколова",
-        "type": "PERSON",
-        "prob": 0.5418
-      },
-      {
-        "id": "st_048",
-        "span": "Виктор Зайцев",
-        "type": "PERSON",
-        "prob": 0.4042
-      },
-      {
-        "id": "st_055",
-        "span": "Максим Лебедев",
-        "type": "PERSON",
-        "prob": 0.5346
-      },
-      {
-        "id": "st_055",
-        "span": "Новосибирск ул. Красный проспект 44 кв. 12",
-        "type": "LOCATION",
-        "prob": 0.522
-      },
-      {
-        "id": "st_058",
-        "span": "Сергей Новиков",
-        "type": "PERSON",
-        "prob": 0.4464
+        "prob": 0.4397
       },
       {
         "id": "st_063",
         "span": "г. Москва ул. Мира 15 кв. 8",
         "type": "LOCATION",
-        "prob": 0.4195
-      },
-      {
-        "id": "st_069",
-        "span": "анна смирнова",
-        "type": "PERSON",
-        "prob": 0.4628
+        "prob": 0.4462
       },
       {
         "id": "st_091",
         "span": "ул. Ленина 42",
         "type": "LOCATION",
-        "prob": 0.4338
+        "prob": 0.4396
       },
       {
         "id": "st_096",
         "span": "Тверской 15",
         "type": "LOCATION",
-        "prob": 0.4028
-      },
-      {
-        "id": "st_098",
-        "span": "Иван Соколов",
-        "type": "PERSON",
-        "prob": 0.4865
+        "prob": 0.4321
       }
     ],
-    "dropped_gold_count": 74
+    "dropped_gold_count": 15
   },
   "verdict": "не сработало"
 }
