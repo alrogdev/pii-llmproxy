@@ -47,22 +47,38 @@ _NER_RECOGNIZER_CLASSES = (
 _DEPLOYMENT_MODE = os.environ.get("ANALYZER_PROFILE", "").strip().lower()
 
 _FREE_WORD = re.compile(r"[А-ЯЁA-Z][а-яёa-z]{2,}")
+# Окно вокруг капитализированного слова: ±8 символов без учёта границ
+# ячеек. Компромисс подобран по матрице: ±24/ячейка ловит цифры соседних
+# значений вплотную к ФИО и пропускает NER там, где нужен; ±12 и шире —
+# слишком часто видит цифры телефонов, стоящих рядом с именем.
+_WINDOW_LIMIT = 8
+# Паттерн-хиты с score ниже этого порога считаются «неуверенными»: они могут
+# означать контекстно-зависимые находки (городской телефон без +7/8, КПП),
+# которые ПОЛНЫЙ движок поднимает контекстным усилением по леммам. Это ещё
+# один триггер NER в balanced (см. комментарий у run_ner в /analyze).
+_MIN_CONFIDENT_SCORE = 0.6
+
+
+def _no_digits_nearby(text: str, start: int, end: int) -> bool:
+    """Нет ли цифр в окне ±_WINDOW_LIMIT символов вокруг слова."""
+    left = max(0, start - _WINDOW_LIMIT)
+    right = min(len(text), end + _WINDOW_LIMIT)
+    return not any(ch.isdigit() for ch in text[left:right])
 
 
 def _looks_like_free_text(text: str) -> bool:
     """Похож ли текст на свободный: капитализированное слово без цифр рядом.
 
-    Гейт NER в профиле balanced вместе с условием «паттерны ничего не нашли»:
-    если рядом с капитализированным словом есть цифры, слово с высокой
-    вероятностью относится к структурному значению (ИНН, счёт, дата), которое
-    паттерны уже покрывают. Окно ±12 символов — эмпирический компромисс:
-    уже — много телефонов рядом с ФИО, шире — лишние NER-вызовы.
+    Гейт NER в профиле balanced вместе с условиями «паттерны ничего не
+    нашли» и «паттерны неуверенны» (см. run_ner в /analyze): если рядом
+    с капитализированным словом есть цифры, слово с высокой вероятностью
+    относится к структурному значению (ИНН, счёт, дата), которое паттерны
+    уже покрывают.
     """
-    for match in _FREE_WORD.finditer(text):
-        window = text[max(0, match.start() - 12): match.end() + 12]
-        if not any(ch.isdigit() for ch in window):
-            return True
-    return False
+    return any(
+        _no_digits_nearby(text, m.start(), m.end())
+        for m in _FREE_WORD.finditer(text)
+    )
 
 
 class _NoNlpEngine:
@@ -99,10 +115,16 @@ def _make_silent_enhancer():
     from presidio_analyzer.context_aware_enhancers import LemmaContextAwareEnhancer
 
     class _SilentContextEnhancer(LemmaContextAwareEnhancer):
-        def enhance_all_with_context(self, results, nlp_artifacts):
-            if nlp_artifacts is None:
-                return results
-            return super().enhance_all_with_context(results, nlp_artifacts)
+        def enhance_using_context(self, *args, **kwargs):
+            # Штатная сигнатура: (text, raw_results, nlp_artifacts,
+            # recognizers, context) — в analyzer_engine вызывается
+            # keyword-аргументами. Без NLP-артефактов усиление в любом
+            # случае ничего не делает, только пишет WARNING — пропускаем.
+            artifacts = kwargs.get("nlp_artifacts")
+            raw = kwargs.get("raw_results")
+            if artifacts is None and raw is not None:
+                return raw
+            return super().enhance_using_context(*args, **kwargs)
 
     return _SilentContextEnhancer()
 
@@ -310,9 +332,21 @@ class Server:
                             context=req_data.context,
                             **_analyze_kw,
                         ))
+                        # Гейт NER в balanced: паттерны ничего не нашли,
+                        # либо текст похож на свободный (капитализированные
+                        # слова без цифр в своей ячейке/строке), либо
+                        # паттерн-хиты неуверенны (score < 0.6 — поднятие
+                        # контекстом в полном движке может довести их до
+                        # рабочего порога; рекорд: городской телефон 0.2 →
+                        # 0.55 после усиления леммой «тел.»).
                         run_ner = (
                             profile == "balanced"
-                            and (not pattern_hits or _looks_like_free_text(_t))
+                            and (
+                                not pattern_hits
+                                or _looks_like_free_text(_t)
+                                or max(r.score for r in pattern_hits)
+                                < _MIN_CONFIDENT_SCORE
+                            )
                         )
                         spans = pattern_hits
                         if run_ner:
@@ -340,6 +374,18 @@ class Server:
                             )
                         )
 
+                # Профиль и гейт NER на каждый запрос: видно в боевых логах,
+                # где проходит ручка fast/balanced и сколько запросов доходит
+                # до NER (сырьё для замеров и алертов о деградации).
+                try:
+                    self.logger.info(
+                        "analyze profile=%s ner=%d text_len=%d",
+                        profile,
+                        int(_ner_invoked),
+                        len(req_data.text) if isinstance(req_data.text, str) else -1,
+                    )
+                except Exception:  # noqa: BLE001 - логирование не роняет ответ
+                    pass
                 return Response(
                     json.dumps(
                         results if batch_request else results[0],
@@ -443,6 +489,11 @@ class Server:
             rec for rec in (registry_conf.get("recognizers") or [])
             if rec.get("name") != "SpacyRecognizer"
         ]
+        # Провайдер реестра проверяет языки по registry_configuration,
+        # а корневой supported_languages он не видит — дублируем.
+        registry_conf["supported_languages"] = list(
+            conf.get("supported_languages") or ["ru"]
+        )
         registry = RecognizerRegistryProvider(
             registry_configuration=registry_conf
         ).create_recognizer_registry()

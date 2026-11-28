@@ -351,14 +351,24 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
             presidio_config=presidio_config,
             request_data=request_data,
         )
-        litellm_params = (request_data or {}).get("litellm_params") or {}
+        request_data = request_data or {}
+        metadata = request_data.get("metadata") or {}
+        litellm_params = request_data.get("litellm_params") or {}
         profile = str(
-            litellm_params.get("detection_profile") or self.detection_profile
+            metadata.get("detection_profile")
+            or litellm_params.get("detection_profile")
+            or self.detection_profile
         ).strip().lower()
         if profile not in _DETECTION_PROFILES:
             profile = self.detection_profile
         casted: Final[dict] = cast(dict, analyze_payload)
-        casted["profile"] = profile
+        # Приоритет профиля: metadata.detection_profile запроса (штатного
+        # per-request пути в v1.108.0 нет: попытка через
+        # metadata.guardrails ломает мердж утилитой
+        # check_and_merge_model_level_guardrails — TypeError unhashable
+        # dict) выше, чем конфиг guardrail.
+        if "profile" not in casted:
+            casted["profile"] = profile
         return cast(PresidioAnalyzeRequest, casted)
 
     async def _mask_text_with_request_numbering(self, text: str, request_data: dict) -> str:

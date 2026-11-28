@@ -1,0 +1,23 @@
+{
+  "what": "L1 профили детекции: fast-only deployment (ANALYZER_PROFILE=fast) против боевого full-движка",
+  "when": "2026-11-28",
+  "stand": "стенд (docker), анализатор litellm-presidio-analyzer:2.2.362-ru13, WORKERS=1",
+  "fast_only": {
+    "env": "ANALYZER_PROFILE=fast (движок без NLP и NER-распознавателей, 29 распознавателей)",
+    "engine_ready_after_worker_boot_s": 0.034,
+    "first_request_s": 0.03,
+    "hot_p50_ms": 3,
+    "hot_p95_ms": 5,
+    "note": "разогрев как класс не нужен: NLP-моделей нет, регексы компилируются при старте воркера"
+  },
+  "full_deployment": {
+    "env": "ANALYZER_PROFILE пуст (боевой): NLP ru_core_news_lg + en-модель latin_ner + ru_pii alrosait + все паттерны",
+    "mem_usage": "2.409GiB / 4GiB (docker stats, простои, 1 воркер)"
+  },
+  "memory_delta_gib": 2.32,
+  "commands": [
+    "docker run --name pii-fast-measure2 --network litellm_default -e ANALYZER_PROFILE=fast litellm-presidio-analyzer:2.2.362-ru13",
+    "docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' pii-fast-measure2 litellm-presidio-analyzer-1",
+    "docker exec litellm-litellm-1 python /tmp/coldstart.py http://pii-fast-measure2:3000"
+  ]
+}

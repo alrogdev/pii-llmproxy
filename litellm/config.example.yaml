@@ -70,8 +70,11 @@ guardrails:
       #   fast     — только паттерны и контрольные суммы, NER не вызывается
       #              (миллисекунды, но ФИО/адреса без модели не находятся).
       # Дефолт менять не рекомендовано: max даёт максимальный recall.
-      # На каждый запрос перекрывается litellm_params.detection_profile
-      # (например, из middleware: metadata → litellm_params).
+      # На каждый запрос перекрывается полем metadata.detection_profile
+      # (метадата уходит вместе с запросом: «metadata»:
+      # {"detection_profile": "fast"}). Штатный механизм litellm
+      # metadata.guardrails в v1.108.0 не годится: мердж галочек кидает
+      # TypeError unhashable dict.
       detection_profile: max
 
       # Внутренние адреса сервисов Presidio (имена сервисов compose).

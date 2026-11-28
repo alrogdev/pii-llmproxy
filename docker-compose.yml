@@ -82,7 +82,7 @@ services:
 
   presidio-analyzer:
     build: ./presidio/analyzer
-    image: pii-llmproxy-presidio-analyzer:2.2.362-ru1
+    image: pii-llmproxy-presidio-analyzer:2.2.362-ru13
     restart: unless-stopped
     environment:
       PORT: "3000"

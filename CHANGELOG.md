@@ -5,6 +5,28 @@
 
 ## [Unreleased]
 
+### Добавлено (L1: профили детекции fast / balanced / max)
+
+- В анализаторе введены профили детекции: `/analyze` принимает `profile`
+  (`fast` — только паттерны и контрольные суммы, NER-модели не вызываются;
+  `balanced` — паттерны всегда, NER по гейту «нет паттерн-хитов, похож на
+  свободный текст, или паттерн-хиты неуверенны <0.6»; `max` — прежнее
+  поведение, все распознаватели всегда). Дефолт — `ANALYZER_DEFAULT_PROFILE`
+  (прод-дефолт не менялся: `max`), некорректное значение → HTTP 400.
+  Ответ несёт заголовки `X-Detection-Profile` и `X-Ner-Invoked`.
+- Поддержан fast-only deployment `ANALYZER_PROFILE=fast`: сервис стартует
+  без NLP-движка и NER-распознавателей (RAM 93 MiB против 2.4 GiB, старт без
+  прогрева моделей); в этом режиме запросы с профилем balanced/max
+  обслуживаются как fast.
+- Guardrail принимает `detection_profile` (в `litellm_params`, дефолт `max`)
+  и перекрытие на запрос через `metadata.detection_profile`; штатный
+  per-request путь litellm v1.108.0 (metadata.guardrails → extra_body) не
+  используем: `_merge_guardrails_with_existing` падает
+  «TypeError: unhashable type: dict».
+- Замер кривой скорость↔точность на hivetrace/pii-bench (1810),
+  скрипты и сырые JSON — в research/benchmarks/, отчёт —
+  research/DETECTION-PROFILES.md, сравнение — research/COMPARISON.md §«L1».
+
 ### Добавлено (S2: system-инструкция про плейсхолдеры в guardrail)
 
 - Модели при активной перестройке текста портят обезличенные токены

@@ -79,7 +79,7 @@
 | Кандидат | Что это | Веса | Лицензия | RAM пик | Лат. 2КБ p50 | Холодный старт | P | R | **F1** |
 |---|---|---|---|---|---|---|---|---|---|
 | **baseline**: наш стек 2.2.362-ru12 | Presidio + 3 spaCy ru_pii | образ 3.96 ГБ | Apache/MIT | 2.27–2.4 ГиБ | ~0.1 с | ~4–8 с (порт раньше готовности!) | 89.1 | 93.2 | **91.1** |
-| **rubert-pii**: `lockR/rubert-base-pii-ner-onnx` | ruBERT-base + ПДн-head (110M), rus.домен | 678 МБ fp32 | Apache-2.0 | 1.36 ГиБ | 1.22 с | 3.6 с | 74.8 | 64.7 | **69.4** |
+| **rubert-pii**: `lockR/rubert-base-pii-ner-onnx` | ruBERT-base + ПДн-head (177M: 12 слоёв × 768, словарь 120 138), rus.домен | 678 МБ fp32 | Apache-2.0 | 1.36 ГиБ | 1.22 с | 3.6 с | 74.8 | 64.7 | **69.4** |
 | **llaim**: `Kostya165/ru-legal-ner-ONNX` | rubert-tiny2 (29M), 13 типов, юрдокументы | 111 МБ fp32 | MIT | 0.52 ГиБ | 0.12 с | 2.5 с | 69.6 | 54.3 | **61.0** |
 | **privacy-filter**: `openai/privacy-filter` | MoE 1.5B/50M active (движок `onnx`-пресета PrivAiTe) | 2.69 ГБ bf16 (ONNX q4 — 0.9 ГБ) | Apache-2.0 | 3.11 ГиБ (torch/bf16) | **45.2 с** (3 vCPU) | 5.0 с + 6.3 с | 54.0 | 58.0 | **56.0**¹ |
 | **gliner**: `juampahc/gliner_multi-v2.1-onnx` | GLiNER multi v2.1 (mdeberta-v3-base), zero-shot | 1.16 ГБ fp32 (int8 349 МБ) | Apache-2.0 | 2.46 ГиБ | 2.91 с | 8.9 с | 29.6 | 36.1 | **32.5** |
