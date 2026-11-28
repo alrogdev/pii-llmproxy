@@ -15,8 +15,9 @@
 
 Переменные окружения (необязательно):
   GATEWAY_BASE        — по умолчанию http://litellm:4000 (внутри compose-сети)
-  OBF_MODEL           — по умолчанию chat-pii
-  PLAIN_MODEL         — по умолчанию chat
+  OBF_MODEL           — по умолчанию pro-turbo-obf (до 2026-11-28 был chat-pii,
+                        старые алиасы владелец стенда удалил из config.yaml)
+  PLAIN_MODEL         — по умолчанию pro-turbo (был chat)
   LITELLM_MASTER_KEY  — в контейнере LiteLLM уже задан
 Печатает только метаданные; значения ПДн в выводе — из синтетического образца.
 """
@@ -102,25 +103,25 @@ def main():
     auth = {"Authorization": f"Bearer {KEY}"}
 
     st, resp = post(f"{GATEWAY}/v1/chat/completions", {
-        "model": os.environ.get("OBF_MODEL", "chat-pii"),
+        "model": os.environ.get("OBF_MODEL", "pro-turbo-obf"),
         "messages": [{"role": "user", "content": SAMPLE}],
         "max_tokens": 512,
         "temperature": 0,
     }, auth, timeout=300)
     content = ((resp.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
     restored = "Иванов" in content or "7707083893" in content
-    results.append(step("chat-pii: ответ получен", st == 200 and bool(content), f"{st}"))
-    results.append(step("chat-pii: оригиналы восстановлены", restored, content[:200]))
+    results.append(step("PII-модель: ответ получен", st == 200 and bool(content), f"{st}"))
+    results.append(step("PII-модель: оригиналы восстановлены", restored, content[:200]))
 
     st, resp = post(f"{GATEWAY}/v1/chat/completions", {
-        "model": os.environ.get("OBF_MODEL", "chat-pii"),
+        "model": os.environ.get("OBF_MODEL", "pro-turbo-obf"),
         "messages": [{"role": "user", "content": SAMPLE}],
         "max_tokens": 512, "temperature": 0, "stream": True,
     }, auth, timeout=300)
     results.append(step("streaming-запрос принят", st in (200,), f"{st} {str(resp)[:120]}"))
 
     st, resp = post(f"{GATEWAY}/v1/chat/completions", {
-        "model": os.environ.get("PLAIN_MODEL", "chat"),
+        "model": os.environ.get("PLAIN_MODEL", "pro-turbo"),
         "messages": [{"role": "user", "content": "Ответь одним словом: работает?"}],
         "max_tokens": 64, "temperature": 0,
     }, auth, timeout=300)

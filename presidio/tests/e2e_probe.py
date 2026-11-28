@@ -18,9 +18,10 @@ KEY = os.environ.get("LITELLM_MASTER_KEY", "")
 
 # Имена моделей — параметрами с дефолтом из документации: на конкретном стенде
 # алиасы называются иначе (задаётся E2E_PII_MODEL / E2E_PLAIN_MODEL), чтобы
-# один файл годился и для доков, и для приёмки без правки под стенд.
-PII_MODEL = os.environ.get("E2E_PII_MODEL", "chat-pii")
-PLAIN_MODEL = os.environ.get("E2E_PLAIN_MODEL", "chat")
+# один файл годился и для доков, и для приёмки без правки под стенд. На стенде
+# с 2026-11-28 PII-алиас — pro-turbo-obf (старый chat-pii удалён владельцем).
+PII_MODEL = os.environ.get("E2E_PII_MODEL", "pro-turbo-obf")
+PLAIN_MODEL = os.environ.get("E2E_PLAIN_MODEL", "pro-turbo")
 
 PII_TEXT = (
     "Запомни данные клиента: Иванов Пётр Сергеевич, телефон +7 (495) 500-55-50, "
@@ -87,12 +88,20 @@ def main() -> int:
     step("токенов LiteLLM в ответе не осталось", not tokens_echoed, "" if not tokens_echoed else content[:160])
     step("reasoning_content без сырых токенов", not reasoning_tokens, f"len={len(reasoning)}")
 
-    st, resp = call("/v1/chat/completions", {
-        "model": PII_MODEL,
-        "messages": [{"role": "user", "content": TOKEN_DAMAGE_TEXT}],
-        "max_tokens": 300, "temperature": 0,
-    })
-    content = ((resp.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+    # Ретрай до 3 на пустой content: reasoning-модель при малых max_tokens
+    # иногда уходит в reasoning и не печатает ответ — поведение модели,
+    # не guardrail-а.
+    content = ""
+    st, resp = 0, {}
+    for _attempt in range(3):
+        st, resp = call("/v1/chat/completions", {
+            "model": PII_MODEL,
+            "messages": [{"role": "user", "content": TOKEN_DAMAGE_TEXT}],
+            "max_tokens": 300, "temperature": 0,
+        })
+        content = ((resp.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+        if content.strip():
+            break
     token_leftover = bool(re.search(r"<\s*&?[A-Za-z]", content))
     # модель послушалась, только если вернула испорченную метку целиком:
     # тогда оригинал обязан прийти восстановленным, иначе — артефакт клиенту

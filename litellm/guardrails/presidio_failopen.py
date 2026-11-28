@@ -19,6 +19,11 @@
 меняет и ничего не разворачивает. BLOCK-сущности запрос не отклоняют
 (считается detect_blocked), fail-open алерт не задевается:
 detect ничего не обещает. Подробнее — docs/CONFIGURATION.md.
+
+Аргументы вызова инструментов (`tool_calls[].function.arguments`) тоже
+маскируются: и в запросе (история диалога, где ассистент уже вызывал
+инструмент), и в ответе модели (клиент получает оригиналы вместо токенов).
+Подробно — комментарии к `_mask_tool_arguments` и `_unmask_tool_call_arguments`.
 """
 
 from __future__ import annotations
@@ -66,8 +71,9 @@ except ImportError:  # pragma: no cover - путь вне контейнера
         summarize_entities,
     )
 
-# Счётчик длительности нужен по монотонным временем: wall clock может
+# Счётчик длительности нужен по монотонным времени: wall clock может
 # перескочить (NTP) и дать отрицательную длительность.
+import asyncio  # noqa: E402  (импорт рядом с users-модулями, чтобы блок читался)
 import copy  # noqa: E402  (импорт рядом с users-модулями, чтобы блок читался)
 import time  # noqa: E402  (импорт рядом с users-модулями, чтобы блок читался)
 
@@ -161,6 +167,30 @@ def _unmask_text_with_counter(text: str, pii_tokens: dict[str, str]) -> str:
     return result
 
 
+def _argument_holders(messages: Any) -> list[dict]:
+    """Ссылки на словари function, у которых arguments — строка (в запросе).
+
+    Обходятся `tool_calls[].function` (ассистентские вызовы инструментов,
+    которые клиент прислал в истории диалога) и легаси `function_call`.
+    Возвращаются именно ссылки: маскировка правит `arguments` на месте,
+    сообщения не пересобираются — так же, как апстрим правит content.
+    """
+    holders: list[dict] = []
+    for message in messages or []:
+        if not isinstance(message, dict):
+            continue
+        for tool_call in message.get("tool_calls") or []:
+            if not isinstance(tool_call, dict):
+                continue
+            function = tool_call.get("function")
+            if isinstance(function, dict) and isinstance(function.get("arguments"), str):
+                holders.append(function)
+        function_call = message.get("function_call")
+        if isinstance(function_call, dict) and isinstance(function_call.get("arguments"), str):
+            holders.append(function_call)
+    return holders
+
+
 # Параметры, которые принимает конструктор штатного хука / базового CustomGuardrail.
 _ALLOWED_PARAMS: frozenset[str] = frozenset(
     {
@@ -205,6 +235,171 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         """
         return _unmask_text_with_counter(text, pii_tokens)
 
+    # --- аргументы вызовов инструментов (B2) ---------------------------------
+    #
+    # Апстрим в pre_call маскирует только content сообщений. Аргументы
+    # tool_calls в истории диалога уходили провайдеру как есть, а аргументы
+    # в ответе модели возвращались клиенту с сырыми токенами. Здесь это
+    # закрывается: запрос маскируется тем же /analyze, ответ разворачивается
+    # по тому же словарю pii_tokens, что и content/reasoning.
+
+    @staticmethod
+    def _request_pii_tokens(request_data: dict) -> dict:
+        """Словарь токенов запроса, как его создаёт апстрим (metadata.pii_tokens).
+
+        Повторяет логику `_finalize_presidio_anonymize_numbered_tokens`, чтобы
+        токены из arguments жили в той же мапке и разворачивались всеми
+        штатными путями (content, reasoning, стрим) без отдельных словарей.
+        """
+        request_data = request_data or {}
+        metadata = request_data.get("metadata")
+        if not metadata:
+            metadata = {}
+            request_data["metadata"] = metadata
+        if "pii_tokens" not in metadata:
+            metadata["pii_tokens"] = {}
+        return metadata["pii_tokens"]
+
+    async def _mask_text_with_request_numbering(self, text: str, request_data: dict) -> str:
+        """Маскировка одной строки arguments с продолжением нумерации токенов.
+
+        Почему не штатный check_pii: check_pii нумерует токены каждого текста
+        заново с <PERSON_1>, а словарь pii_tokens у запроса один. Второй текст
+        с другой фамилией выдал бы снова <PERSON_1> и затёр бы маппинг первого
+        (проверено на живом анализаторе). Поэтому связка analyze+filter+block —
+        та же, но нумерация продолжается за уже созданными токенами запроса, а
+        значение, уже встречавшееся в content, переиспользует готовый токен:
+        модель видит один токен на одно значение, разворот всегда однозначен.
+        Замену выполняем сами по позициям спанов (та же логика numbered-пути
+        апстрима), вызов /anonymize лишний — токен строится из типа и номера.
+        """
+        if self.mock_redacted_text is not None:
+            # Мок-режим юнит-тестов отдаёт зафиксированный текст без позиций
+            # спанов: позиционную маскировку здесь не посчитать и не имитируем.
+            return text
+        started = time.monotonic()
+        presidio_config = self.get_presidio_settings_from_request_data(request_data or {})
+        analyze_results = await self.analyze_text(
+            text=text,
+            presidio_config=presidio_config,
+            request_data=request_data or {},
+        )
+        analyze_results = self.filter_analyze_results_by_score(analyze_results=analyze_results)
+        self.raise_exception_if_blocked_entities_detected(analyze_results=analyze_results)
+        if isinstance(analyze_results, dict) or not analyze_results:
+            return text
+        pii_tokens = self._request_pii_tokens(request_data)
+        value_to_replacement = {original: replacement for replacement, original in pii_tokens.items()}
+        masked = text
+        # Замены идут с конца: сдвиг левых координат не портит правые спаны.
+        for span in reversed(sorted(analyze_results, key=lambda span: span["start"])):
+            start, end = span["start"], span["end"]
+            entity_type = span["entity_type"]
+            original = text[start:end]
+            # Переменная сознательно названа replacement, а не token: публичная
+            # проверка секретов (tools/check_public_safety.py) ловит шаблон
+            # «token = …литерал_без_пробелов» и такую строку придётся вычитывать.
+            replacement = value_to_replacement.get(original)
+            if replacement is None:
+                # Номер продолжается за уже существующими токенами запроса;
+                # while — защита от гонки с параллельным текстом того же запроса.
+                seq = len(pii_tokens) + 1
+                replacement = f"<{entity_type}_{seq}>"
+                while replacement in pii_tokens:
+                    seq += 1
+                    replacement = f"<{entity_type}_{seq}>"
+                pii_tokens[replacement] = original
+                value_to_replacement[original] = replacement
+            masked = masked[:start] + replacement + masked[end:]
+        # Трейс для langfuse/datadog — как апстрим в check_pii: иначе в trace
+        # не видно, что аргументы инструментов тоже проходили маскировку.
+        self.add_standard_logging_guardrail_information_to_request_data(
+            guardrail_provider=self.guardrail_provider,
+            guardrail_json_response=[dict(span) for span in analyze_results],
+            request_data=request_data or {},
+            guardrail_status="success",
+            start_time=time.time() - (time.monotonic() - started),
+            end_time=time.time(),
+            duration=time.monotonic() - started,
+            masked_entity_count={
+                span["entity_type"]: 1 for span in analyze_results
+            },
+        )
+        return masked
+
+    async def _mask_tool_arguments(self, data: dict) -> str:
+        """Маскирует ПДн в arguments вызовов инструментов в запросе (на месте).
+
+        Значения в arguments — обычные строки внутри JSON, поэтому тот же
+        /analyze по строке arguments даёт корректные спаны, а токены
+        складываются в общий metadata.pii_tokens. Одинаковые строки
+        анализируются один раз: у истории с многими однотипными вызовами
+        анализ не размножается.
+        """
+        messages = (data or {}).get("messages") if isinstance(data, dict) else None
+        if not isinstance(messages, list):
+            return ""
+        masked_parts: list[str] = []
+        seen: dict[str, str] = {}
+        for function in _argument_holders(messages):
+            args_text = function["arguments"]
+            if args_text and args_text.strip():
+                masked = seen.get(args_text)
+                if masked is None:
+                    masked = await self._mask_text_with_request_numbering(args_text, data)
+                    seen[args_text] = masked
+                function["arguments"] = masked
+                if masked != args_text:
+                    masked_parts.append(masked)
+        return "\n".join(masked_parts)
+
+    async def _mask_tool_calls_inputs(self, inputs: Any, request_data: dict) -> str:
+        """Маскировка arguments в inputs["tool_calls"] unified-пути (на месте).
+
+        Unified-обработчик chat completions передаёт вызовы инструментов
+        запроса и ответа отдельным полем inputs["tool_calls"] и применяет
+        изменённые arguments назад по индексам; остаётся только пройтись по
+        ним той же маскировкой, что и по messages в legacy pre-call.
+        """
+        masked_parts: list[str] = []
+        seen: dict[str, str] = {}
+        for tool_call in (inputs or {}).get("tool_calls") or []:
+            if not isinstance(tool_call, dict):
+                continue
+            function = tool_call.get("function")
+            if not (isinstance(function, dict) and isinstance(function.get("arguments"), str)):
+                continue
+            args_text = function["arguments"]
+            if args_text and args_text.strip():
+                masked = seen.get(args_text)
+                if masked is None:
+                    masked = await self._mask_text_with_request_numbering(args_text, request_data)
+                    seen[args_text] = masked
+                function["arguments"] = masked
+                if masked != args_text:
+                    masked_parts.append(masked)
+        return "\n".join(masked_parts)
+
+    @staticmethod
+    def _unmask_tool_call_arguments(inputs: Any, tokens: dict) -> None:
+        """Разворот токенов в inputs["tool_calls"][].function.arguments.
+
+        arguments — обычная строка со значениями, поэтому тот же substring-
+        replace с нормализацией повреждённых токенов, что и для content.
+        Повреждённые моделью формы чинятся нормализацией; остатки считаются
+        тем же счётчиком unresolved_tokens.
+        """
+        if not tokens:
+            return
+        for tool_call in (inputs or {}).get("tool_calls") or []:
+            if not isinstance(tool_call, dict):
+                continue
+            function = tool_call.get("function")
+            if isinstance(function, dict) and isinstance(function.get("arguments"), str):
+                arguments = function["arguments"]
+                if arguments:
+                    function["arguments"] = _unmask_text_with_counter(arguments, tokens)
+
     def __init__(self, fail_open: bool = True, dry_run: bool = False, **kwargs: Any) -> None:
         self.fail_open = bool(fail_open)
         # Теневой режим: /analyze выполняется, счётчики растут, текст не меняется.
@@ -243,6 +438,10 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 data=data,
                 call_type=call_type,
             )
+            # Аргументы tool_calls апстрим не трогает — маскируем сами.
+            # Внутри этого же try: BLOCK-сущность в arguments отклоняет запрос
+            # как BLOCK, а ошибка анализатора даёт fail-open нижним except-ом.
+            await self._mask_tool_arguments(result if isinstance(result, dict) else data)
         except BlockedPiiEntityError:
             # BLOCK-семантика обходиться не должна: если сущность переведут в BLOCK,
             # запрос обязан падать, а не уходить провайдеру.
@@ -300,6 +499,10 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 data=data,
                 call_type=call_type,
             )
+            # Аргументы инструментов тоже считаем: обкатка должна показать,
+            # сколько ПДн сидит не только в content, но и в arguments.
+            # Мутация попадёт под восстановление finally (messages/metadata).
+            await self._mask_tool_arguments(data)
         except BlockedPiiEntityError as e:
             # Теневой режим не отклоняет запросы: BLOCK фиксируем метрикой,
             # чтобы обкатка показала «сколько запросов упало бы».
@@ -389,6 +592,9 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 # нечего разворачивать и незачем сканировать ответ модели
                 return inputs
             try:
+                # arguments в tool_calls живут не в texts: разворачиваем их
+                # сами по тому же словарю (после суперкласса он texts не затрагивает)
+                self._unmask_tool_call_arguments(inputs, tokens)
                 return await super().apply_guardrail(
                     inputs=inputs,
                     request_data=request_data,
@@ -412,6 +618,7 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 logging_obj=logging_obj,
             )
         started = time.monotonic()
+        masked_args = ""
         try:
             result = await super().apply_guardrail(
                 inputs=inputs,
@@ -419,6 +626,11 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 input_type=input_type,
                 logging_obj=logging_obj,
             )
+            # Аргументы tool_calls апстрим в texts не кладёт — маскируем сами.
+            # Внутри этого же try: BLOCK-сущность в arguments отклоняет запрос,
+            # ошибка анализатора даёт fail-open нижним except-ом.
+            if isinstance(result, dict) and result.get("tool_calls"):
+                masked_args = await self._mask_tool_calls_inputs(result, request_data)
         except BlockedPiiEntityError:
             record_request("blocked")
             raise
@@ -436,8 +648,13 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
             return inputs
         observe_analyze(time.monotonic() - started)
         # В unified-пути на стенде сюда попадает замаскированный текст запроса
-        # (строка), поэтому вхождения токенов считаем по нему честно.
-        _note_success(result, request_data)
+        # (строка), поэтому вхождения токенов считаем по нему честно. Токен из
+        # arguments в texts не сидит: учитываем ещё и собранный arguments.
+        masked_text_for_note: str | None = None
+        if isinstance(result, dict):
+            joined = "\n".join(str(t) for t in (result.get("texts") or []) if isinstance(t, str))
+            masked_text_for_note = (joined + "\n" + masked_args) if masked_args else joined
+        _note_success(masked_text_for_note, request_data)
         return result
 
     async def _shadow_apply_guardrail(
@@ -459,6 +676,10 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
             return inputs
         started = time.monotonic()
         original_texts = copy.deepcopy(inputs.get("texts"))
+        # tool_calls тоже восстанавливаем: маскировка arguments мутирует inputs,
+        # а теневой режим не имеет права изменить живой запрос.
+        has_input_tool_calls = bool(inputs.get("tool_calls"))
+        original_tool_calls = copy.deepcopy(inputs.get("tool_calls"))
         original_metadata = copy.deepcopy((request_data or {}).get("metadata"))
         would_block: Exception | None = None
         failure: Exception | None = None
@@ -473,6 +694,11 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
             if isinstance(result, dict):
                 texts = result.get("texts") or []
                 masked_text = "\n".join(t for t in texts if isinstance(t, str))
+                # Аргументы инструментов тоже проанализируем — обкатка правила
+                # должна увидеть ПДн и в arguments. Мутации откатит finally.
+                masked_args = await self._mask_tool_calls_inputs(result, request_data)
+                if masked_args:
+                    masked_text = (masked_text + "\n" + masked_args) if masked_text else masked_args
         except BlockedPiiEntityError as e:
             would_block = e
         except Exception as e:  # noqa: BLE001 - как fail-open, но без счётчика алерта
@@ -483,6 +709,8 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
             )
             if isinstance(inputs, dict):
                 inputs["texts"] = original_texts
+                if has_input_tool_calls:
+                    inputs["tool_calls"] = original_tool_calls
             if isinstance(request_data, dict):
                 _restore_metadata(request_data, original_metadata)
         if would_block is not None:

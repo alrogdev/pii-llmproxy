@@ -24,12 +24,19 @@
                               ├─ (2) guardrail.async_pre_call_hook
                               │      ├─ /analyze   → analyzer: спаны ПДн
                               │      ├─ /anonymize → anonymizer: токены
-                              │      └─ metadata.pii_tokens = {токен: оригинал}
+                              │      ├─ metadata.pii_tokens = {токен: оригинал}
+                              │      └─ то же для arguments в tool_calls
+                              │         (легаси function_call) — маскировка
+                              │         с продолжением нумерации токенов
                               ├─ (3) запрос к провайдеру (только токены)
                               ├─ (4) ответ провайдера
                               │      ├─ стриминг: iterator_hook режет чанки,
-                              │      │  разворачивает токены в потоке
-                              │      ├─ content:    apply_guardrail(response)
+                              │      │  разворачивает токены в потоке (частичный
+                              │      │  JSON в delta.tool_calls собирается
+                              │      │  stream_chunk_builder и разворачивается
+                              │      │  целиком)
+                              │      ├─ content:    apply_guardrail(response),
+                              │      │  arguments в tool_calls — то же
                               │      └─ reasoning:  ReasoningUnmasker (callback)
                               └─ (5) ответ клиенту с оригиналами
 ```
@@ -38,7 +45,16 @@
 
 - **История маскируется вся.** Guardrail обходит все сообщения (`system`,
   `user`, `assistant`, `tool`), а не только последнее. Иначе в многошаговом
-  диалоге ПДн из первой реплики уходят провайдеру в третьей.
+  диалоге ПДн из первой реплики уходят провайдеру в третьей. Внутри
+  `assistant`-реплик маскируются и `tool_calls[].function.arguments`
+  (ассистент часто возвращает клиенту ПДн, собранные из контента).
+- **Нумерация токенов продолжается, а не начинается заново.** Штатный
+  check_pii нумерует токены каждого текста с `<PERSON_1>`; для arguments
+  это затёрло бы токен content с тем же именем. Поэтому маскировка
+  arguments (наш код) продолжает нумерацию за уже созданными токенами и
+  переиспользует токен, если значение уже маскировалось. Для разных
+  значений в двух content-текстах одного запроса апстримная коллизия
+  `<PERSON_1>` остаётся (LIMITATIONS §5).
 - **Словарь токенов не покидает запрос.** Он лежит в `metadata` объекта запроса
   в памяти процесса LiteLLM. В БД не пишется, в spend-логи не попадает.
 - **Разворот только по известным токенам.** Токен, которого нет в словаре
@@ -121,9 +137,10 @@ mcr.microsoft.com/presidio-analyzer:2.2.362
 
 | Класс/метод | Что делает |
 |---|---|
-| `FailOpenPresidioPII.async_pre_call_hook` | маскирует вход; при ошибке Presidio — fail-open с записью в лог |
-| `...apply_guardrail(input_type="response")` | разворачивает `content` по словарю; **не** вызывает `/analyze` повторно |
-| `...async_post_call_streaming_iterator_hook` | разворачивает токены в потоке (в т.ч. разрезанные между чанками) |
+| `FailOpenPresidioPII.async_pre_call_hook` | маскирует вход (content + `arguments` в `tool_calls`/`function_call`); при ошибке Presidio — fail-open с записью в лог |
+| `..._mask_text_with_request_numbering` | маскировка строки arguments с продолжением нумерации токенов и переиспользованием уже замаскированных значений |
+| `...apply_guardrail(input_type="response")` | разворачивает `content` и `tool_calls[].function.arguments` по словарю; **не** вызывает `/analyze` повторно |
+| `...async_post_call_streaming_iterator_hook` | разворачивает токены в потоке (в т.ч. разрезанные между чанками; частичный JSON в `delta.tool_calls` собирается апстримом в полный ответ) |
 | `..._unmask_reasoning` | то же для `reasoning_content` |
 | `ReasoningUnmasker(CustomLogger)` | callback на нестриминговые ответы: правит `reasoning_content` |
 

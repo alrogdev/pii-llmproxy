@@ -45,6 +45,8 @@ run test_matrix.py
 run review_regression.py
 run review2_regression.py
 run test_token_normalize.py
+run test_detect.py
+run test_tool_calls.py
 
 echo "== FAIL-OPEN за последний час =="
 if docker compose logs --since 1h litellm 2>/dev/null | grep -q FAIL-OPEN; then
