@@ -82,6 +82,20 @@ try:  # полноценный путь, если пакет установле�
         "Guardrail request outcomes",
         ["result"],
     )
+    _warmup = prometheus_client.Counter(
+        "pii_warmup",
+        "Analyzer warm-up outcomes (ok / timeout)",
+        ["result"],
+    )
+    _wait = prometheus_client.Counter(
+        "pii_wait",
+        "Requests that waited for the analyzer to become ready (ready / timeout)",
+        ["result"],
+    )
+    _retries = prometheus_client.Counter(
+        "pii_analyze_retries",
+        "Retry attempts scheduled after a failed analysis call",
+    )
     _analyze = prometheus_client.Histogram(
         "pii_analyze_seconds",
         "Duration of the masking call (analyzer + anonymizer)",
@@ -154,6 +168,9 @@ except ImportError:  # заглушка без сторонних пакетов
     _unresolved = _StubMetric()
     _fail_open = _StubMetric()
     _requests = _StubMetric(("result",))
+    _warmup = _StubMetric(("result",))
+    _wait = _StubMetric(("result",))
+    _retries = _StubMetric()
     _analyze = _StubHistogram(_BUCKETS)
 
 
@@ -238,6 +255,37 @@ def record_request(result: str) -> None:
     _requests.labels(result=result).inc(1)
 
 
+def record_warmup(result: str) -> None:
+    """Исход фонового прогрева анализатора: ok (двигатель отвечает) / timeout.
+
+    Прогрев — служебный вызов, в pii_requests_total его сознательно нет:
+    там лежат исходы клиентских запросов, и служебная проба исказила бы
+    соотношение masked/fail_open.
+    """
+    _warmup.labels(result=result).inc(1)
+
+
+def record_wait(result: str) -> None:
+    """Исход ожидания готовности анализатора: ready / timeout.
+
+    Счётчик нужен, чтобы отличать «запросы честно дождались анализатор» от
+    «бюджет ожидания кончился и запросы пошли по fail-open»: рост
+    pii_wait_total{result="timeout"} — сигнал поднять wait_for_analyzer_timeout
+    или разбираться с анализатором.
+    """
+    _wait.labels(result=result).inc(1)
+
+
+def record_retry() -> None:
+    """Планирован один повтор анализа после неудачи (без счетчиков исходов:
+
+    исход повтора и так виден по pii_requests_total; счётчик полезен, чтобы
+    видеть, как часто ретрай вообще стреляет — на живом стенде это и есть
+    доля запросов, спасённых от fail-open повтором).
+    """
+    _retries.inc(1)
+
+
 def observe_analyze(seconds: float) -> None:
     """Длительность маскировки; отрицательное игнорируем (по смыслу не бывает)."""
     if seconds >= 0:
@@ -268,6 +316,12 @@ def _stub_sample(sample_name: str, labels: dict):
         return _fail_open._snapshot(())
     if sample_name == "pii_requests_total":
         return _requests._snapshot((("result", labels.get("result", "")),))
+    if sample_name == "pii_warmup_total":
+        return _warmup._snapshot((("result", labels.get("result", "")),))
+    if sample_name == "pii_wait_total":
+        return _wait._snapshot((("result", labels.get("result", "")),))
+    if sample_name == "pii_analyze_retries_total":
+        return _retries._snapshot(())
     if sample_name == _HISTOGRAM_BASE + "_count":
         return float(_analyze._count)
     if sample_name == _HISTOGRAM_BASE + "_sum":
@@ -315,6 +369,18 @@ def render_metrics() -> str:
     add("# TYPE pii_requests_total counter")
     for key, value in sorted(_requests._values.items()):
         add(f'pii_requests_total{{result="{key[0][1]}"}} {value}')
+    add("# HELP pii_warmup_total Исходы фонового прогрева анализатора")
+    add("# TYPE pii_warmup_total counter")
+    for key, value in sorted(_warmup._values.items()):
+        add(f'pii_warmup_total{{result="{key[0][1]}"}} {value}')
+    add("# HELP pii_wait_total Запросы, дожидавшиеся готовности анализатора")
+    add("# TYPE pii_wait_total counter")
+    for key, value in sorted(_wait._values.items()):
+        add(f'pii_wait_total{{result="{key[0][1]}"}} {value}')
+    add("# HELP pii_analyze_retries_total Повторы анализа после первой неудачи")
+    add("# TYPE pii_analyze_retries_total counter")
+    if _retries._values:
+        add(f"pii_analyze_retries_total {_retries._values[()]}")
     add("# HELP pii_analyze_seconds Длительность маскировки (секунды)")
     add("# TYPE pii_analyze_seconds histogram")
     for i, bound in enumerate(_analyze.buckets):

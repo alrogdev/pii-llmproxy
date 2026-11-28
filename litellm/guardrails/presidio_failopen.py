@@ -9,6 +9,18 @@
 данные уходят провайдеру в открытом виде; каждый такой случай пишется в лог
 предупреждением `presidio-pii-ru: FAIL-OPEN`.
 
+Окно fail-open после рестарта анализатора сужается тремя механизмами
+(trade-off и цифры замеров — docs/CONFIGURATION.md и docs/OPERATIONS.md):
+  * `warm_up: true` (по умолчанию) — фоновый поток из entrypoint-процесса
+    LiteLLM шлёт /analyze, пока анализатор не ответит: NLP-модели прогреваются
+    до первого боевого запроса, остальные модели не блокируются;
+  * одиночный ретрай анализа — первая неудача не сразу отправляет запрос
+    без маскировки: пауза, короткая проверка готовности анализатора, один
+    повтор штатного анализа;
+  * `wait_for_analyzer: true` — pre-call задерживает запрос (только модели
+    с guardrail), пока анализатор не станет принимать соединения, вместо
+    немедленного fail-open.
+
 Загружается LiteLLM как кастомный guardrail по пути:
     guardrail: "guardrails.presidio_failopen.FailOpenPresidioPII"
 (файл монтируется в /app/guardrails/ рядом с config.yaml).
@@ -47,13 +59,21 @@ try:
         count_unresolved_tokens,
         normalize_and_unmask,
     )
+    from guardrails.presidio_warmup import (
+        AnalyzerWarmup,
+        split_base,
+        wait_ready_async,
+    )
     from guardrails.presidio_metrics import (
         observe_analyze,
         record_detect,
         record_fail_open,
         record_masked,
         record_request,
+        record_retry,
         record_unresolved,
+        record_wait,
+        record_warmup,
         summarize_entities,
     )
 except ImportError:  # pragma: no cover - путь вне контейнера
@@ -61,13 +81,21 @@ except ImportError:  # pragma: no cover - путь вне контейнера
         count_unresolved_tokens,
         normalize_and_unmask,
     )
+    from presidio_warmup import (  # type: ignore[no-redef]
+        AnalyzerWarmup,
+        split_base,
+        wait_ready_async,
+    )
     from presidio_metrics import (  # type: ignore[no-redef]
         observe_analyze,
         record_detect,
         record_fail_open,
         record_masked,
         record_request,
+        record_retry,
         record_unresolved,
+        record_wait,
+        record_warmup,
         summarize_entities,
     )
 
@@ -400,21 +428,168 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 if arguments:
                     function["arguments"] = _unmask_text_with_counter(arguments, tokens)
 
-    def __init__(self, fail_open: bool = True, dry_run: bool = False, **kwargs: Any) -> None:
+    def __init__(
+        self,
+        fail_open: bool = True,
+        dry_run: bool = False,
+        wait_for_analyzer: bool = False,
+        wait_for_analyzer_timeout: float = 120.0,
+        wait_for_analyzer_interval: float = 2.0,
+        analyze_retries: int = 1,
+        analyze_retry_delay: float = 3.0,
+        analyze_retry_timeout: float = 5.0,
+        warm_up: bool = True,
+        warm_up_interval: float = 5.0,
+        warm_up_max_seconds: float = 900.0,
+        **kwargs: Any,
+    ) -> None:
         self.fail_open = bool(fail_open)
         # Теневой режим: /analyze выполняется, счётчики растут, текст не меняется.
         # Не через mode: detect — у поля mode в guardrails LiteLLM другой смысл
         # (какие хуки активировать), «detect» сломал бы регистрацию pre_call.
         self.dry_run = bool(dry_run)
+        # Ожидание готовности анализатора вместо немедленного fail-open.
+        self.wait_for_analyzer = bool(wait_for_analyzer)
+        self.wait_for_analyzer_timeout = max(0.0, float(wait_for_analyzer_timeout))
+        self.wait_for_analyzer_interval = max(0.5, float(wait_for_analyzer_interval))
+        # Одиночный ретрай анализа: сколько повторов, пауза перед повтором и
+        # короткий бюджет проверки готовности (не основного анализа!).
+        self.analyze_retries = max(0, int(analyze_retries))
+        self.analyze_retry_delay = max(0.0, float(analyze_retry_delay))
+        self.analyze_retry_timeout = max(1.0, float(analyze_retry_timeout))
+        # Фоновый прогрев после старта entrypoint-процесса LiteLLM.
+        self.warm_up = bool(warm_up)
+        self.warm_up_interval = max(1.0, float(warm_up_interval))
+        self.warm_up_max_seconds = max(1.0, float(warm_up_max_seconds))
         ignored = {key: kwargs[key] for key in list(kwargs) if key not in _ALLOWED_PARAMS}
         for key in ignored:
             kwargs.pop(key)
         super().__init__(**kwargs)
+        self._start_analyzer_warmup()
         if ignored:
             verbose_proxy_logger.info(
                 "presidio-pii-ru: параметры вне конструктора проигнорированы: %s",
                 sorted(ignored),
             )
+
+    # --- прогрев и ожидание готовности (сокращение окна fail-open) -----------
+
+    # Реестр прогрева на процесс: guardrails конфига может создать несколько
+    # инстансов (боевой + dry_run-тень), а прогреть анализатор нужно один раз.
+    _warmup_threads: dict = {}
+
+    def _start_analyzer_warmup(self) -> None:
+        """Фоновый POST /analyze прямо из entrypoint-процесса LiteLLM.
+
+        Guardrail загружается конфигом один раз за процесс, поэтому старт
+            потока здесь и есть «после старта LiteLLM». Поток daemon —
+        LiteLLM продолжает поднимать прокси и обслуживать любые модели,
+        прогрев ничего не блокирует. Ключ (host, port): два инстанса с одним
+        адресом анализатора стартуют один общий поток — иначе два параллельных
+        пробы добавили бы анализатору загрузки как раз в момент его рестарта.
+        """
+        if not self.warm_up:
+            return
+        host, port = split_base(self.presidio_analyzer_api_base or "")
+        if not host:
+            verbose_proxy_logger.info(
+                "presidio-pii-ru: прогрев не запущен — адрес анализатора не "
+                "определён (presidio_analyzer_api_base пуст)"
+            )
+            return
+        key = (host, port)
+        existing = self._warmup_threads.get(key)
+        if existing is not None and existing.is_alive():
+            verbose_proxy_logger.info(
+                "presidio-pii-ru: прогрев анализатора уже идёт (%s:%s)", host, port
+            )
+            return
+        # Таймаут пробы беру не меньше боевого таймаута анализа (self.timeout):
+        # первый /analyze после старта воркера самый медленный — его не нужно
+        # обрывать раньше, чем это сделал бы боевой запрос.
+        fallback_timeout = (
+            self.timeout if isinstance(self.timeout, (int, float)) else 30.0
+        )
+        thread = AnalyzerWarmup(
+            api_base=self.presidio_analyzer_api_base,
+            interval=self.warm_up_interval,
+            max_seconds=self.warm_up_max_seconds,
+            analyze_timeout=max(self.analyze_retry_timeout, fallback_timeout),
+            language=getattr(self, "presidio_language", None) or "ru",
+            on_result=self._note_warmup,
+        )
+        self._warmup_threads[key] = thread
+        thread.start()
+        verbose_proxy_logger.info(
+            "presidio-pii-ru: фоновый прогрев анализатора запущен "
+            "(шаг %s c, бюджет %s c)", self.warm_up_interval,
+            self.warm_up_max_seconds,
+        )
+
+    def _note_warmup(self, result: dict) -> None:
+        """Итог прогрева: строка в лог + счётчик; в боевых исходы не пишем."""
+        record_warmup("ok" if result.get("ok") else "timeout")
+        if result.get("ok"):
+            verbose_proxy_logger.info(
+                "presidio-pii-ru: анализатор прогрет (ответил после %s c, "
+                "попыток %s)", result.get("elapsed_s"), result.get("attempts"),
+            )
+        else:
+            verbose_proxy_logger.warning(
+                "presidio-pii-ru: прогрев анализатора не дождался ответа за "
+                "%s c (последняя ошибка: %s) — маскировка будет считаться "
+                "не готовой до первого успешного /analyze",
+                result.get("elapsed_s"), result.get("error"),
+            )
+
+    async def _await_analyzer_ready(self, seconds: float, interval: float) -> bool:
+        """Дождаться, пока анализатор принимает TCP-соединения.
+
+        Именно TCP, а не HTTP-проба: порт открывает мастер-процесс gunicorn до
+        вилки воркера, поэтому «порт жив» = запрос дойдёт до очереди сокета и
+        будет обслужен сразу после прогрузки моделей. Отдельная HTTP-проба
+        ничего не добавила бы, а лишние вызовы /analyze только увеличили бы
+        очередь к единственному sync-воркеру.
+        """
+        host, port = split_base(self.presidio_analyzer_api_base or "")
+        if not host:
+            # Адрес неизвестен — ждать нечего: мгновенный «готов», дальше
+            # поведение определяют ретрай и fail-open (как раньше).
+            return True
+        return await wait_ready_async(host, port, seconds=seconds, interval=interval)
+
+    async def _wait_readiness_for_request(self) -> None:
+        """wait_for_analyzer: запрос дожидается готовности до первой попытки.
+
+        Только для боевого режима: dry_run ничего не обещает и не имеет права
+        задерживать живой трафик. Бюджет ограничен wait_for_analyzer_timeout —
+        после его конца запрос идёт по обычным правилам (ретрай → fail-open),
+        так что авария анализатора всё равно не вешает шлюз навсегда.
+        """
+        if not self.wait_for_analyzer or self.dry_run:
+            return
+        started = time.monotonic()
+        ready = await self._await_analyzer_ready(
+            self.wait_for_analyzer_timeout, self.wait_for_analyzer_interval
+        )
+        waited = time.monotonic() - started
+        if ready:
+            # «ready» учитываем, только если реально ждали: мгновенный ответ,
+            # когда анализатор жив, — не событие, а штатная работа.
+            if waited >= max(1.0, self.wait_for_analyzer_interval):
+                record_wait("ready")
+                verbose_proxy_logger.info(
+                    "presidio-pii-ru: запрос дождался готовности анализатора "
+                    "(%.1f c)", waited,
+                )
+            return
+        record_wait("timeout")
+        verbose_proxy_logger.warning(
+            "presidio-pii-ru: wait_for_analyzer — бюджет %s c исчерпан, "
+            "анализатор не принимает соединения; запрос пойдёт по обычным "
+            "правилам (ретрай, затем fail-open)",
+            self.wait_for_analyzer_timeout,
+        )
 
     async def async_pre_call_hook(
         self,
@@ -430,39 +605,72 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 data=data,
                 call_type=call_type,
             )
-        started = time.monotonic()
-        try:
-            result = await super().async_pre_call_hook(
-                user_api_key_dict=user_api_key_dict,
-                cache=cache,
-                data=data,
-                call_type=call_type,
-            )
-            # Аргументы tool_calls апстрим не трогает — маскируем сами.
-            # Внутри этого же try: BLOCK-сущность в arguments отклоняет запрос
-            # как BLOCK, а ошибка анализатора даёт fail-open нижним except-ом.
-            await self._mask_tool_arguments(result if isinstance(result, dict) else data)
-        except BlockedPiiEntityError:
-            # BLOCK-семантика обходиться не должна: если сущность переведут в BLOCK,
-            # запрос обязан падать, а не уходить провайдеру.
-            record_request("blocked")
-            raise
-        except Exception as e:  # noqa: BLE001 - весь смысл класса в этом перехвате
-            if not self.fail_open:
+        await self._wait_readiness_for_request()
+        # Одиночный ретрай: первая неудача почти всегда «анализатор в
+        # рестарте» (отказ соединения при паузе контейнера или таймаут
+        # очереди при прогрузке моделей). Повторяем ТОЛЬКО штатный анализ:
+        # BlockedPiiEntityError — это решение, а не сбой, ему ретрай не нужен.
+        attempts = 1 + self.analyze_retries
+        for attempt in range(1, attempts + 1):
+            if attempt > 1:
+                record_retry()
+                verbose_proxy_logger.warning(
+                    "presidio-pii-ru: повтор анализа %d/%d после паузы %s c "
+                    "(первая попытка не удалась)",
+                    attempt - 1, self.analyze_retries, self.analyze_retry_delay,
+                )
+                if self.analyze_retry_delay:
+                    await asyncio.sleep(self.analyze_retry_delay)
+                # Короткая проверка готовности: если за analyze_retry_timeout
+                # порт так и не открылся, повтор immediate-обречён — не
+                # оттягиваем момент fail-open ещё на этот бюджет.
+                if not await self._await_analyzer_ready(
+                    self.analyze_retry_timeout, interval=1.0
+                ):
+                    break
+            started = time.monotonic()
+            try:
+                result = await super().async_pre_call_hook(
+                    user_api_key_dict=user_api_key_dict,
+                    cache=cache,
+                    data=data,
+                    call_type=call_type,
+                )
+                # Аргументы tool_calls апстрим не трогает — маскируем сами.
+                # Внутри этого же try: BLOCK-сущность в arguments отклоняет запрос
+                # как BLOCK, а ошибка анализатора даёт fail-open нижним except-ом.
+                await self._mask_tool_arguments(result if isinstance(result, dict) else data)
+            except BlockedPiiEntityError:
+                # BLOCK-семантика обходиться не должна: если сущность переведут в BLOCK,
+                # запрос обязан падать, а не уходить провайдеру.
+                record_request("blocked")
                 raise
-            verbose_proxy_logger.warning(
-                "presidio-pii-ru: FAIL-OPEN — маскировка не выполнена (%s: %s); "
-                "запрос уходит провайдеру без обезличивания",
-                type(e).__name__,
-                e,
-            )
-            _note_fail_open()
-            return data
-        observe_analyze(time.monotonic() - started)
-        # Legacy pre-call возвращает data целиком: замаскированный текст сидит
-        # внутри messages, достоверно посчитать вхождения нельзя — по токену.
-        _note_success(None, result if isinstance(result, dict) else data)
-        return result
+            except Exception as e:  # noqa: BLE001 - весь смысл класса в этом перехвате
+                if not self.fail_open:
+                    raise
+                if attempt < attempts:
+                    continue  # ретрай — ветка attempt > 1 на следующем обороте
+                verbose_proxy_logger.warning(
+                    "presidio-pii-ru: FAIL-OPEN — маскировка не выполнена (%s: %s); "
+                    "запрос уходит провайдеру без обезличивания",
+                    type(e).__name__,
+                    e,
+                )
+                _note_fail_open()
+                return data
+            observe_analyze(time.monotonic() - started)
+            # Legacy pre-call возвращает data целиком: замаскированный текст сидит
+            # внутри messages, достоверно посчитать вхождения нельзя — по токену.
+            _note_success(None, result if isinstance(result, dict) else data)
+            return result
+        # Сюда попадаем, когда ретраи исчерпаны, а анализатор так и не поднялся:
+        # fail-open по исходной семантике (тот же учёт, что и без ретрая).
+        verbose_proxy_logger.warning(
+            "presidio-pii-ru: FAIL-OPEN — ретраи исчерпаны, анализатор недоступен; "
+            "запрос уходит провайдеру без обезличивания"
+        )
+        _note_fail_open()
+        return data
 
     async def _shadow_pre_call(
         self,
@@ -617,45 +825,73 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 input_type=input_type,
                 logging_obj=logging_obj,
             )
-        started = time.monotonic()
-        masked_args = ""
-        try:
-            result = await super().apply_guardrail(
-                inputs=inputs,
-                request_data=request_data,
-                input_type=input_type,
-                logging_obj=logging_obj,
-            )
-            # Аргументы tool_calls апстрим в texts не кладёт — маскируем сами.
-            # Внутри этого же try: BLOCK-сущность в arguments отклоняет запрос,
-            # ошибка анализатора даёт fail-open нижним except-ом.
-            if isinstance(result, dict) and result.get("tool_calls"):
-                masked_args = await self._mask_tool_calls_inputs(result, request_data)
-        except BlockedPiiEntityError:
-            record_request("blocked")
-            raise
-        except Exception as e:  # noqa: BLE001
-            if not self.fail_open:
+        await self._wait_readiness_for_request()
+        # Одиночный ретрай — ровно как в legacy pre_call (тот же сценарий
+        # «анализатор в рестарте», тот же запрет ретраить BLOCK).
+        attempts = 1 + self.analyze_retries
+        for attempt in range(1, attempts + 1):
+            if attempt > 1:
+                record_retry()
+                verbose_proxy_logger.warning(
+                    "presidio-pii-ru: повтор анализа %d/%d после паузы %s c "
+                    "(apply_guardrail, первая попытка не удалась)",
+                    attempt - 1, self.analyze_retries, self.analyze_retry_delay,
+                )
+                if self.analyze_retry_delay:
+                    await asyncio.sleep(self.analyze_retry_delay)
+                if not await self._await_analyzer_ready(
+                    self.analyze_retry_timeout, interval=1.0
+                ):
+                    break
+            started = time.monotonic()
+            masked_args = ""
+            try:
+                result = await super().apply_guardrail(
+                    inputs=inputs,
+                    request_data=request_data,
+                    input_type=input_type,
+                    logging_obj=logging_obj,
+                )
+                # Аргументы tool_calls апстрим в texts не кладёт — маскируем сами.
+                # Внутри этого же try: BLOCK-сущность в arguments отклоняет запрос,
+                # ошибка анализатора даёт fail-open нижним except-ом.
+                if isinstance(result, dict) and result.get("tool_calls"):
+                    masked_args = await self._mask_tool_calls_inputs(result, request_data)
+            except BlockedPiiEntityError:
+                record_request("blocked")
                 raise
-            verbose_proxy_logger.warning(
-                "presidio-pii-ru: FAIL-OPEN (apply_guardrail, %s) — %s: %s; "
-                "текст уходит провайдеру без обезличивания",
-                input_type,
-                type(e).__name__,
-                e,
-            )
-            _note_fail_open()
-            return inputs
-        observe_analyze(time.monotonic() - started)
-        # В unified-пути на стенде сюда попадает замаскированный текст запроса
-        # (строка), поэтому вхождения токенов считаем по нему честно. Токен из
-        # arguments в texts не сидит: учитываем ещё и собранный arguments.
-        masked_text_for_note: str | None = None
-        if isinstance(result, dict):
-            joined = "\n".join(str(t) for t in (result.get("texts") or []) if isinstance(t, str))
-            masked_text_for_note = (joined + "\n" + masked_args) if masked_args else joined
-        _note_success(masked_text_for_note, request_data)
-        return result
+            except Exception as e:  # noqa: BLE001
+                if not self.fail_open:
+                    raise
+                if attempt < attempts:
+                    continue  # ретрай — ветка attempt > 1 на следующем обороте
+                verbose_proxy_logger.warning(
+                    "presidio-pii-ru: FAIL-OPEN (apply_guardrail, %s) — %s: %s; "
+                    "текст уходит провайдеру без обезличивания",
+                    input_type,
+                    type(e).__name__,
+                    e,
+                )
+                _note_fail_open()
+                return inputs
+            observe_analyze(time.monotonic() - started)
+            # В unified-пути на стенде сюда попадает замаскированный текст запроса
+            # (строка), поэтому вхождения токенов считаем по нему честно. Токен из
+            # arguments в texts не сидит: учитываем ещё и собранный arguments.
+            masked_text_for_note: str | None = None
+            if isinstance(result, dict):
+                joined = "\n".join(str(t) for t in (result.get("texts") or []) if isinstance(t, str))
+                masked_text_for_note = (joined + "\n" + masked_args) if masked_args else joined
+            _note_success(masked_text_for_note, request_data)
+            return result
+        # Ретраи исчерпаны, анализатор так и не поднялся — fail-open как раньше.
+        verbose_proxy_logger.warning(
+            "presidio-pii-ru: FAIL-OPEN (apply_guardrail, %s) — ретраи исчерпаны, "
+            "анализатор недоступен; текст уходит провайдеру без обезличивания",
+            input_type,
+        )
+        _note_fail_open()
+        return inputs
 
     async def _shadow_apply_guardrail(
         self,

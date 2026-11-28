@@ -115,6 +115,33 @@ check("исходы запроса считаются по лейблу result �
        sample("pii_requests_total", {"result": "blocked"}) - base_bl),
       (2.0, 1.0, 1.0))
 
+# --- исходы нового окна fail-open: warmup / wait / retries --------------------
+base_wu = sample("pii_warmup_total", {"result": "ok"})
+base_wut = sample("pii_warmup_total", {"result": "timeout"})
+m.record_warmup("ok")
+m.record_warmup("timeout")
+m.record_warmup("timeout")
+check("исходы прогрева считаются по лейблу result",
+      (sample("pii_warmup_total", {"result": "ok"}) - base_wu,
+       sample("pii_warmup_total", {"result": "timeout"}) - base_wut),
+      (1.0, 2.0))
+
+base_w = sample("pii_wait_total", {"result": "ready"})
+base_wt = sample("pii_wait_total", {"result": "timeout"})
+m.record_wait("ready")
+m.record_wait("timeout")
+check("ожидания готовности считаются по лейблу result",
+      (sample("pii_wait_total", {"result": "ready"}) - base_w,
+       sample("pii_wait_total", {"result": "timeout"}) - base_wt),
+      (1.0, 1.0))
+
+base_r = sample("pii_analyze_retries_total")
+m.record_retry()
+m.record_retry()
+m.record_retry()
+check("ретраи анализа копятся без лейблов",
+      sample("pii_analyze_retries_total") - base_r, 3.0)
+
 # --- pii_analyze_seconds -----------------------------------------------------
 base_count = sample("pii_analyze_seconds_count")
 base_sum = sample("pii_analyze_seconds_sum")
