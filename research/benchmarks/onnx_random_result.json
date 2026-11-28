@@ -11,5 +11,7 @@
   "peak_rss_clean_process_mib": {"int8_session_only": 164.4, "fp32_session_only": 151.7, "ort_import_baseline": 49.8},
   "note_int8": "dynamic int8 на этом классе CPU ускоряет инференс слабо (−18% на 256 токенах, ±0% на 512); смысл квантования — RAM и размер дистрибутива",
   "note_ram": "чистый процесс: python + onnxruntime + одна сессия, инференс на 256/512 токенах, ru_maxrss",
+  "run_counts": null,
+  "note_run_counts": "число прогонов (на длину и на 256/512 токенов) в артефакт не записывалось; поэтому в ONNX-PRODUCT-CASE.md счётчики не приводятся — только p50/p95 и пик RSS",
   "probe_files": "бинарные артефакты и временный venv удалены после прогона; методика — ONNX-PRODUCT-CASE.md §11"
 }
