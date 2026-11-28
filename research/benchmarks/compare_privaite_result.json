@@ -1,0 +1,169 @@
+{
+  "_about": "Прогон pii-llmproxy на бенчмарке PrivAiTe (методика privaite-bench @ 3943dd5): 120 документов AI4Privacy, 458 золотых спанов, 14 чистых документов для FP. Сформировано presidio/tests/bench_compare_privaite.py. Немаскированные значения сознательно НЕ публикуются: датасет без лицензии, содержит реальные ПДн — в репо попадают только агрегаты.",
+  "meta": {
+    "their_commit": "3943dd53eefea2ca84448839b65ab7ecbb46d6a2",
+    "their_row": "litellm-presidio 70.3/65.3; privaite-onnx 84.5/80.6 (README @ d6cdf0c); 84.9/81.0 — q4f16-вариант (llms-full docs/detection.md)",
+    "sample": {
+      "docs": 120,
+      "spans": 458,
+      "skipped_ids": [],
+      "clean_docs_fp": 14
+    },
+    "our_analyzer": {
+      "language": "ru",
+      "entities": [
+        "PERSON",
+        "LOCATION",
+        "EMAIL_ADDRESS",
+        "CREDIT_CARD",
+        "IP_ADDRESS",
+        "INN_RU",
+        "SNILS",
+        "OGRN",
+        "OGRNIP",
+        "PASSPORT_RF",
+        "PHONE_RF",
+        "BANK_ACCOUNT_RF",
+        "KPP",
+        "ORGANIZATION",
+        "API_KEY",
+        "SECRET_TOKEN",
+        "DB_DSN",
+        "PRIVATE_KEY",
+        "ENCODED_BLOB"
+      ],
+      "note": "продовая конфигурация: LiteLLM всегда шлёт ru; латиницу ловит latin_ner (en-модель на латинских фрагментах)"
+    },
+    "metric": "span: строка целиком исчезла из маскированного вывода; strict: каждый \\\\w+-токен >=4 символов исчез; FP: уникальные детекции на 14 чистых документах",
+    "repo_of_this_run": "pii-llmproxy, presidio/tests/bench_compare_privaite.py"
+  },
+  "span_recall_pct": 47.2,
+  "span_recall_ci95_wilson": [
+    42.6,
+    51.7
+  ],
+  "strict_recall_pct": 40.6,
+  "strict_recall_ci95_wilson": [
+    36.2,
+    45.2
+  ],
+  "caught_span": 216,
+  "caught_strict": 186,
+  "total_spans": 458,
+  "false_positives": {
+    "count": 2,
+    "docs_with_fp": 2,
+    "clean_docs": 14
+  },
+  "by_lang": {
+    "de": {
+      "recall_pct": 49.1,
+      "total": 112,
+      "caught": 55
+    },
+    "en": {
+      "recall_pct": 39.8,
+      "total": 118,
+      "caught": 47
+    },
+    "fr": {
+      "recall_pct": 52.7,
+      "total": 112,
+      "caught": 59
+    },
+    "it": {
+      "recall_pct": 47.4,
+      "total": 116,
+      "caught": 55
+    }
+  },
+  "by_type": {
+    "CREDIT_CARD": {
+      "recall_pct": 0.0,
+      "total": 9,
+      "caught": 0
+    },
+    "DATE_TIME": {
+      "recall_pct": 6.8,
+      "total": 59,
+      "caught": 4
+    },
+    "EMAIL_ADDRESS": {
+      "recall_pct": 100.0,
+      "total": 37,
+      "caught": 37
+    },
+    "FINANCIAL": {
+      "recall_pct": 8.1,
+      "total": 62,
+      "caught": 5
+    },
+    "IBAN_CODE": {
+      "recall_pct": 28.6,
+      "total": 7,
+      "caught": 2
+    },
+    "IP_ADDRESS": {
+      "recall_pct": 76.5,
+      "total": 17,
+      "caught": 13
+    },
+    "LOCATION": {
+      "recall_pct": 51.3,
+      "total": 76,
+      "caught": 39
+    },
+    "ORGANIZATION": {
+      "recall_pct": 72.2,
+      "total": 18,
+      "caught": 13
+    },
+    "PERSON": {
+      "recall_pct": 83.0,
+      "total": 112,
+      "caught": 93
+    },
+    "PHONE_NUMBER": {
+      "recall_pct": 25.0,
+      "total": 20,
+      "caught": 5
+    },
+    "SECRET": {
+      "recall_pct": 14.3,
+      "total": 14,
+      "caught": 2
+    },
+    "URL": {
+      "recall_pct": 5.3,
+      "total": 19,
+      "caught": 1
+    },
+    "US_SSN": {
+      "recall_pct": 25.0,
+      "total": 8,
+      "caught": 2
+    }
+  },
+  "missed_by_type": {
+    "CREDIT_CARD": 9,
+    "DATE_TIME": 55,
+    "EMAIL_ADDRESS": 0,
+    "FINANCIAL": 57,
+    "IBAN_CODE": 5,
+    "IP_ADDRESS": 4,
+    "LOCATION": 37,
+    "ORGANIZATION": 5,
+    "PERSON": 19,
+    "PHONE_NUMBER": 15,
+    "SECRET": 12,
+    "URL": 18,
+    "US_SSN": 6
+  },
+  "missed_by_lang": {
+    "de": 57,
+    "en": 71,
+    "fr": 53,
+    "it": 61
+  },
+  "missed_spans_total": 242
+}
