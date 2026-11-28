@@ -162,6 +162,71 @@ class PassportPairRecognizer(PatternRecognizer):
         return results
 
 
+class KppRecognizer(EntityRecognizer):
+    """КПП (код причины постановки на учёт) — 9 символов рядом со словом «КПП».
+
+    Формат: 4 цифры (код налогового органа) + 2 символа причины (цифры; у
+    иностранных организаций — заглавные латинские/кириллические) + 3 цифры
+    порядкового номера: `770701001`, `773601001`, `504100001`, `7707AB001`.
+    Разделитель разрядов (`7707 01001`, `7707-01001`) покрывается спаном
+    целиком; буквенные причины со разделителем не встречаются — не требуем.
+
+    Спан отдаётся ТОЛЬКО при слове «КПП» в пределах 30 символов до значения:
+    без контекста 9-значная строка — почти всегда не КПП (заказ, артикул,
+    штамп), и слепой паттерн повторял бы ту же ошибку пере-маскировки, что
+    была со счётом до структурной проверки. Своего `analyze`, а не
+    PatternRecognizer с context=[...]: штатный LemmaContextAwareEnhancer
+    умеет только ПОДНИМАТЬ score при найденном контексте, но не гасить
+    результат без него.
+    """
+
+    _CONTEXT_RADIUS = 30
+    _CTX = re.compile(r"(?iu)(?<![а-яёa-z])кпп(?![а-яёa-z])")
+    # Границы значения строгие по буквам и цифрам: 10-значный ИНН, 11-значный
+    # СНИЛС, 13-значный ОГРН и телефоны при таком соседстве совпасть не могут
+    # (9 символов ровно).
+    _VALUE = re.compile(
+        r"(?<![0-9A-Za-zА-ЯЁа-яё])"
+        r"\d{4}(?:[\dA-ZА-ЯЁ]{2}\d{3}|[ -]\d{5})"
+        r"(?![0-9A-Za-zА-ЯЁа-яё])"
+    )
+
+    def __init__(self) -> None:
+        super().__init__(
+            supported_entities=["KPP"],
+            name="KppRecognizer",
+            supported_language="ru",
+        )
+
+    def analyze(self, text, entities, nlp_artifacts=None):
+        if entities and "KPP" not in entities:
+            return []
+        results = []
+        for match in self._VALUE.finditer(text):
+            window_start = max(0, match.start() - self._CONTEXT_RADIUS)
+            before = text[window_start : match.start()]
+            if not self._CTX.search(before):
+                continue
+            results.append(
+                RecognizerResult(
+                    entity_type="KPP",
+                    start=match.start(),
+                    end=match.end(),
+                    score=0.85,
+                    # Presidio зовёт analysis_explanation.set_supportive_context_word();
+                    # без объяснения воркер падает с 500.
+                    analysis_explanation=AnalysisExplanation(
+                        recognizer=self.name,
+                        original_score=0.85,
+                        pattern_name="KPP with context",
+                        pattern=self._VALUE.pattern,
+                        validation_result=True,
+                    ),
+                )
+            )
+        return results
+
+
 class CityPhoneRecognizer(PatternRecognizer):
     """Городской телефон без +7/8: `495 500-55-50`, `(495) 500-55-50`.
 
@@ -193,5 +258,6 @@ def get_extra_recognizers() -> list:
         InnSpacedRecognizer(),
         SnilsSpacedRecognizer(),
         PassportPairRecognizer(),
+        KppRecognizer(),
         CityPhoneRecognizer(),
     ]

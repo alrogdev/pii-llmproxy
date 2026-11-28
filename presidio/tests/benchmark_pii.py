@@ -15,8 +15,10 @@
   и маппированный тип). Границы строгие — так требует авторская карточка
   датасета (их ADDRESS размечен одним спаном, и «гранулярность» без
   агрегации оценивать нельзя);
-- типы без распознавателя у нас (CVC, KPP, TOKEN) в маппинг не входят:
-  у нас просто нет детектора, приписывать чужой тип — завышение.
+- типы без распознавателя у нас (CVC, TOKEN) в маппинг не входят:
+  у нас просто нет детектора, приписывать чужой тип — завышение. KPP
+  с 2026-11-28 маппируется: появился контекстный распознаватель KppRecognizer
+  (маскирует 9-символьный код только при слове «КПП» рядом).
 
 Запуск (в контейнере litellm, откуда доступен presidio-analyzer):
   docker cp presidio/tests/benchmark_pii.py litellm-litellm-1:/tmp/ && \
@@ -44,9 +46,10 @@ ROWS_API = "https://datasets-server.huggingface.co/rows"
 
 # Маппинг типов датасета -> наши типы. Почему так: NER ru_pii отдаёт
 # NAME->PERSON и ADDRESS->LOCATION, русские распознаватели — суффикс _RF/_RU.
-# CVC/KPP/TOKEN не маппим: распознавателей нет (у TOKEN есть SECRET_TOKEN/
+# CVC/TOKEN не маппим: распознавателей нет (у TOKEN есть SECRET_TOKEN/
 # API_KEY, но они под конкретные форматы JWT/AWS/GitHub, случайный hex-код
 # восстановления они не ловят — приписывать просадку чужому типу нельзя).
+# KPP маппируем с появлением KppRecognizer (контекстный, см. extra_recognizers.py).
 TYPE_MAP = {
     "NAME": "PERSON",
     "ADDRESS": "LOCATION",
@@ -58,6 +61,7 @@ TYPE_MAP = {
     "OGRNIP": "OGRNIP",
     "PASSPORT_NUMBER": "PASSPORT_RF",
     "BANK_CARD_NUMBER": "CREDIT_CARD",
+    "KPP": "KPP",
 }
 # Типы, которые считаем при расчёте overall (предсказанные — только они; предсказания
 # типов вне датасетовой таксономии (секреты, ENCODED_BLOB, IP) — FP не считаем:
@@ -69,7 +73,7 @@ _EVAL_TYPES = set(TYPE_MAP.values())
 ALL_ENTITIES = [
     "PERSON", "LOCATION", "EMAIL_ADDRESS", "CREDIT_CARD", "IP_ADDRESS",
     "INN_RU", "SNILS", "OGRN", "OGRNIP", "PASSPORT_RF", "PHONE_RF",
-    "BANK_ACCOUNT_RF", "ORGANIZATION", "API_KEY", "SECRET_TOKEN",
+    "BANK_ACCOUNT_RF", "KPP", "ORGANIZATION", "API_KEY", "SECRET_TOKEN",
     "DB_DSN", "PRIVATE_KEY", "ENCODED_BLOB",
 ]
 
@@ -159,8 +163,8 @@ def main() -> None:
         rows = rows[:LIMIT]
     print(f"примеров: {len(rows)} (полный датасет 1810), анализатор: {ANALYZER}")
 
-    # cчётчики: по типам (маппируемым), overall по 10 маппируемым и по всем 13
-    # (неподдерживаемые CVC/KPP/TOKEN в full13 дают только FN), и по сплитам
+    # cчётчики: по типам (маппируемым), overall по 11 маппируемым и по всем 13
+    # (неподдерживаемые CVC/TOKEN в full13 дают только FN), и по сплитам
     stats = {
         ("type", t): {"tp": 0, "fp": 0, "fn": 0} for t in TYPE_MAP
     }
@@ -235,11 +239,11 @@ def main() -> None:
             f" {s['tp']:6d} {s['fp']:6d} {s['fn']:6d}"
         )
     print("-" * 70)
-    for key, label in ((("overall", "mapped"), "ИТОГО (10 маппир. типов)"), (("overall", "full13"), "ИТОГО (все 13 типов)")):
+    for key, label in ((("overall", "mapped"), "ИТОГО (11 маппир. типов)"), (("overall", "full13"), "ИТОГО (все 13 типов)")):
         s = stats[key]
         p, r, f1 = prf(s["tp"], s["fp"], s["fn"])
         print(f"{label:26s} {fmt(p):>7s} {fmt(r):>7s} {fmt(f1):>7s}  (TP={s['tp']} FP={s['fp']} FN={s['fn']})")
-    # macro-F1 по 10 маппируемым: средняя по типам без учёта поддержки —
+    # macro-F1 по 11 маппируемым: средняя по типам без учёта поддержки —
     # pii-bench в карточке советует NAME/ADDRESS смотреть отдельно от regex-типов
     f1s = [
         prf(stats[("type", t)]["tp"], stats[("type", t)]["fp"], stats[("type", t)]["fn"])[2]
@@ -247,7 +251,7 @@ def main() -> None:
     ]
     f1s = [x for x in f1s if x == x]
     macro = fmt(sum(f1s) / len(f1s)) if f1s else "—"
-    print(f"macro-F1 (по 10 маппируемым типам): {macro}")
+    print(f"macro-F1 (по 11 маппируемым типам): {macro}")
     print()
     for split, s in per_split.items():
         p, r, f1 = prf(s["tp"], s["fp"], s["fn"])

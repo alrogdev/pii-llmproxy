@@ -23,6 +23,7 @@ EncodedBlobRecognizer: без неё presidio не считает сущност
 распознаватели их видели, а смещения спанов оставались валидными.
 """
 
+import os
 import sys
 
 PATH = "/app/app.py"
@@ -123,6 +124,13 @@ DEDUPE_REPLACEMENT = (
 )
 
 source = open(PATH, encoding="utf-8").read()
+
+# 0. KPP: регистрация идёт через get_extra_recognizers() (тот же anchors-механизм,
+#    что у остальных «extra»), но сборка обязана упасть громко, если класс пропал
+#    из extra_recognizers.py — образ без КПП-распознавателя молча собрать нельзя.
+_KPP_SRC = "/app/extra_recognizers.py"
+if os.path.exists(_KPP_SRC) and "class KppRecognizer" not in open(_KPP_SRC, encoding="utf-8").read():
+    sys.exit(f"ERROR: KppRecognizer отсутствует в {_KPP_SRC}; KPP не будет распознаваться")
 
 # 1. Регистрация распознавателей
 if MARKER not in source:

@@ -126,6 +126,7 @@ guardrails:
         PASSPORT_RF: MASK
         PHONE_RF: MASK
         BANK_ACCOUNT_RF: MASK   # 20-значный счёт (структурная проверка)
+        KPP: MASK               # КПП (9 символов) — только при слове «КПП» рядом
         API_KEY: MASK           # AWS/Stripe/GitHub/Google-ключи
         SECRET_TOKEN: MASK      # Vault, JWT, Basic, «password: …» (с цензурой энтропии)
         PRIVATE_KEY: MASK       # PEM-блок -----BEGIN … PRIVATE KEY----- целиком
