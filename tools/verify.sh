@@ -49,7 +49,8 @@ run test_detect.py
 run test_tool_calls.py
 
 echo "== внешние ссылки (tools/check_links.py) =="
-# 3с-проба сети: без интернета шаг пропускается с пометкой, а не валит проверку.
+# Проба сети: timeout 8 с на всю попытку, внутри urlopen с таймаутом 5 с.
+# Без интернета шаг пропускается с пометкой, а не валит проверку.
 if timeout 8 python3 -c "import urllib.request as u; u.urlopen(u.Request('https://github.com', headers={'User-Agent': 'linkcheck-probe'}), timeout=5)" >/dev/null 2>&1; then
     if python3 tools/check_links.py; then
         echo "  OK   внешние ссылки"

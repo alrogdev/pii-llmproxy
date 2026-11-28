@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """Проверка внешних ссылок из markdown/кода: ссылка → HTTP-код.
 
-Собирает URL из *.md, *.py, *.sh, *.yml, *Dockerfile* (без .git), дедуплицирует,
-проверяет HEAD (при 405/501 — GET) и печатает таблицу «ссылка → код».
+Собирает URL из *.md, *.py, *.sh, *.yml, *.yaml, *Dockerfile* (без .git) и из
+файлов, явно перечисленных в SCAN_ROOTS (NOTICE, Caddyfile — они сканируются
+независимо от суффикса), дедуплицирует, проверяет HEAD (при
+405/501 — GET) и печатает таблицу «ссылка → код».
 Внутренние/плейсхолдерные адреса (localhost, 127.0.0.1, docker-имена сервисов,
 *.example.*, URL с «<логин>») пропускаются без проверки.
 
-Exit code: 0 — все внешние ссылки 2xx/3xx; 1 — есть 4xx/5xx или недоступные;
+Редиректы сознательно не разворачиваются (NoRedirect): 3xx — это ровно класс
+отказа S1 (ссылка ведёт на переехавший репозиторий), поэтому она попадает в
+таблицу как FAIL, а не как OK. Сетевые сбои HEAD/GET обрабатываются так же,
+как раньше.
+
+Exit code: 0 — все внешние ссылки 2xx; 1 — есть 3xx/4xx/5xx или недоступные;
 2 — без сети (ни одна внешняя ссылка не открылась на уровне соединения).
 """
 import re
@@ -22,6 +29,7 @@ SCAN_ROOTS = ["README.md", "NOTICE", "CHANGELOG.md", "CONTRIBUTING.md",
               "SECURITY.md", "docs", "presidio", "litellm", "preview", "tools",
               ".github", "docker-compose.yml", "Caddyfile"]
 URL_RE = re.compile(r"https?://[A-Za-z0-9._~:/?#@!$&()*+,;=%-]+")
+TEXT_SUFFIXES = (".md", ".py", ".sh", ".yml", ".yaml")
 # Хвостовая пунктуация вокруг ссылок в тексте/коде: «)**.», «):», кавычки и т.п.
 SKIP_SUFFIX = ".,;:*'\"“”«»)]}>"
 SKIP_HOSTS = {"localhost"}
@@ -59,6 +67,16 @@ def is_internal_host(host: str) -> bool:
     return host.endswith((".internal", ".example.com", ".local", ".localhost"))
 
 
+def is_scannable(path: Path) -> bool:
+    """Файл внутри каталога из SCAN_ROOTS подлежит сканированию.
+
+    Явно перечисленные в SCAN_ROOTS файлы (NOTICE, Caddyfile) проверяются
+    отдельно и этим фильтром не отсекаются — у NOTICE нет суффикса, и раньше
+    он выпадал из проверки молча (гейт S1 не покрывал файл-предмет правки).
+    """
+    return "Dockerfile" in path.name or path.suffix in TEXT_SUFFIXES
+
+
 def collect_urls() -> dict[str, list[str]]:
     """URL → список мест (<файл>:<строка>)."""
     found: dict[str, list[str]] = {}
@@ -66,14 +84,11 @@ def collect_urls() -> dict[str, list[str]]:
     for entry in SCAN_ROOTS:
         p = ROOT / entry
         if p.is_file():
-            path_set.append(p)
+            path_set.append(p)  # явный файл — без фильтра по расширению
         elif p.is_dir():
-            path_set += sorted(p.rglob("*"))
+            path_set += [q for q in sorted(p.rglob("*")) if is_scannable(q)]
     for path in path_set:
         if not path.is_file() or ".git" in path.parts:
-            continue
-        is_dockerfile = path.name == "Dockerfile" or "Dockerfile" in path.name
-        if not (is_dockerfile or path.suffix in (".md", ".py", ".sh", ".yml", ".yaml")):
             continue
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
@@ -124,7 +139,7 @@ def main() -> int:
     for url in sorted(urls):
         code, status = results[url]
         where = urls[url][0]
-        if status == "OK" and 200 <= code < 400:
+        if status == "OK" and 200 <= code < 300:
             verdict, tag = f"{code} OK", "ok"
             ok += 1
         elif code == 0:
