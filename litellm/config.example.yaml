@@ -63,6 +63,17 @@ guardrails:
       mode: pre_call                    # маскируем вход; ответ только разворачиваем
       presidio_language: ru             # язык NER-моделей (см. docs/CONFIGURATION.md)
 
+      # Профиль детекции по умолчанию (L1, ручка «скорость ↔ точность»):
+      #   max      — все распознаватели всегда (сейчас порядок 0.1 с на 2 КБ);
+      #   balanced — паттерны всегда; NER только если паттерны ничего не нашли
+      #              или текст похож на свободный;
+      #   fast     — только паттерны и контрольные суммы, NER не вызывается
+      #              (миллисекунды, но ФИО/адреса без модели не находятся).
+      # Дефолт менять не рекомендовано: max даёт максимальный recall.
+      # На каждый запрос перекрывается litellm_params.detection_profile
+      # (например, из middleware: metadata → litellm_params).
+      detection_profile: max
+
       # Внутренние адреса сервисов Presidio (имена сервисов compose).
       presidio_analyzer_api_base: http://presidio-analyzer:3000
       presidio_anonymizer_api_base: http://presidio-anonymizer:3000

@@ -40,7 +40,7 @@ detect ничего не обещает. Подробнее — docs/CONFIGURATI
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Final, cast
 
 from litellm._logging import verbose_proxy_logger
 from litellm.exceptions import BlockedPiiEntityError
@@ -49,6 +49,9 @@ from litellm.proxy.guardrails.guardrail_hooks.presidio import (
     OPTIONAL_PresidioPIIMasking,
 )
 from litellm.types.guardrails import GuardrailEventHooks
+from litellm.types.proxy.guardrails.guardrail_hooks.presidio import (
+    PresidioAnalyzeRequest,
+)
 
 # Модуль нормализации повреждённых токенов: без зависимостей, поэтому
 # импортируется и юнит-тестами вне контейнера. В контейнере файлы лежат
@@ -246,6 +249,11 @@ _ALLOWED_PARAMS: frozenset[str] = frozenset(
     }
 )
 
+# Допустимые профили детекции (см. /analyze анализатора): fast — только
+# паттерны и контрольные суммы, balanced — NER по гейту, max — всё всегда.
+_DETECTION_PROFILES: frozenset[str] = frozenset({"fast", "balanced", "max"})
+_DEFAULT_DETECTION_PROFILE = "max"
+
 
 # --- system-инструкция про плейсхолдеры (S2) ---------------------------------
 #
@@ -324,6 +332,34 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         if "pii_tokens" not in metadata:
             metadata["pii_tokens"] = {}
         return metadata["pii_tokens"]
+
+    def _get_presidio_analyze_request_payload(
+        self,
+        text: str,
+        presidio_config: Any,
+        request_data: dict,
+    ) -> PresidioAnalyzeRequest:
+        """Штатный payload /analyze + поле `profile` (L1: профили детекции).
+
+        Профиль берётся из litellm_params.detection_profile конкретного
+        запроса (per-request ручка), иначе из конфига guardrail
+        (detection_profile, дефолт max). Анализатор отдаёт фактический
+        профиль в заголовке ответа X-Detection-Profile.
+        """
+        analyze_payload = super()._get_presidio_analyze_request_payload(
+            text=text,
+            presidio_config=presidio_config,
+            request_data=request_data,
+        )
+        litellm_params = (request_data or {}).get("litellm_params") or {}
+        profile = str(
+            litellm_params.get("detection_profile") or self.detection_profile
+        ).strip().lower()
+        if profile not in _DETECTION_PROFILES:
+            profile = self.detection_profile
+        casted: Final[dict] = cast(dict, analyze_payload)
+        casted["profile"] = profile
+        return cast(PresidioAnalyzeRequest, casted)
 
     async def _mask_text_with_request_numbering(self, text: str, request_data: dict) -> str:
         """Маскировка одной строки arguments с продолжением нумерации токенов.
@@ -475,6 +511,7 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         analyze_retries: int = 1,
         analyze_retry_delay: float = 3.0,
         analyze_retry_timeout: float = 5.0,
+        detection_profile: str = _DEFAULT_DETECTION_PROFILE,
         warm_up: bool = True,
         warm_up_interval: float = 5.0,
         warm_up_max_seconds: float = 900.0,
@@ -496,6 +533,18 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         self.analyze_retries = max(0, int(analyze_retries))
         self.analyze_retry_delay = max(0.0, float(analyze_retry_delay))
         self.analyze_retry_timeout = max(1.0, float(analyze_retry_timeout))
+        # Профиль детекции (L1): fast — только паттерны и контрольные суммы,
+        # balanced — NER по гейту, max — все модели всегда (прод-дефолт).
+        # На каждый запрос перекрывается litellm_params.detection_profile.
+        requested_profile = str(detection_profile or _DEFAULT_DETECTION_PROFILE)
+        requested_profile = requested_profile.strip().lower()
+        if requested_profile not in _DETECTION_PROFILES:
+            verbose_proxy_logger.warning(
+                "presidio-pii-ru: неизвестный detection_profile %r — используем %r",
+                requested_profile, _DEFAULT_DETECTION_PROFILE,
+            )
+            requested_profile = _DEFAULT_DETECTION_PROFILE
+        self.detection_profile = requested_profile
         # Фоновый прогрев после старта entrypoint-процесса LiteLLM.
         self.warm_up = bool(warm_up)
         self.warm_up_interval = max(1.0, float(warm_up_interval))

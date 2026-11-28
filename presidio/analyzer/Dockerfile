@@ -15,6 +15,10 @@ RUN cp -a /tmp/presidio_ru_recognizers \
       "$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')/presidio_ru_recognizers"
 
 COPY latin_ner.py extra_recognizers.py ru_pii_ner.py bank_account_gate.py dedupe.py tech_terms.txt secrets_recognizers.py encoded_blob.py blob_pattern.py noise_guard.py /app/
+# Вендорим и сервер приложений: в нём профили детекции (fast/balanced/max)
+# и паттерн-движок. Без app.py из build-контекста /app/app.py был бы
+# ванильный апстримный, не совместимый с нашими распознавателями.
+COPY app.py /app/app.py
 RUN cp -a /app/latin_ner.py /app/extra_recognizers.py /app/ru_pii_ner.py \
       /app/bank_account_gate.py /app/dedupe.py /app/secrets_recognizers.py \
       /app/encoded_blob.py /app/blob_pattern.py /app/noise_guard.py \
