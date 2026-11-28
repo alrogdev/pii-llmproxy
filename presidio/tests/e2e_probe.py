@@ -70,7 +70,7 @@ def main() -> int:
     st, info = call("/model/info")
     obf = [m for m in (info.get("data") or []) if m.get("model_name") == PII_MODEL]
     guard = (obf[0].get("model_info", {}).get("guardrails") if obf else None) or obf[0].get("litellm_params", {}).get("guardrails") if obf else None
-    step("/model/info видит chat-pii", st == 200 and bool(obf), f"status={st} guardrails={guard}")
+    step(f"/model/info видит {PII_MODEL}", st == 200 and bool(obf), f"status={st} guardrails={guard}")
 
     st, resp = call("/v1/chat/completions", {
         "model": PII_MODEL,
@@ -82,7 +82,7 @@ def main() -> int:
     tokens_echoed = "<PERSON" in content or "<INN_RU" in content
     reasoning = ((resp.get("choices") or [{}])[0].get("message") or {}).get("reasoning_content") or ""
     reasoning_tokens = "<PERSON" in reasoning or "<INN_RU" in reasoning or "<PHONE" in reasoning
-    step("chat chat-pii 200 + непустой ответ", st == 200 and bool(content), f"status={st}")
+    step(f"chat {PII_MODEL} 200 + непустой ответ", st == 200 and bool(content), f"status={st}")
     step("оригиналы восстановлены в ответе", restored, content[:220])
     step("токенов LiteLLM в ответе не осталось", not tokens_echoed, "" if not tokens_echoed else content[:160])
     step("reasoning_content без сырых токенов", not reasoning_tokens, f"len={len(reasoning)}")
@@ -114,7 +114,7 @@ def main() -> int:
         "messages": [{"role": "user", "content": "Ответь одним словом: работает?"}],
         "max_tokens": 64, "temperature": 0,
     })
-    step("control chat не затронут", st == 200, f"status={st}")
+    step(f"control {PLAIN_MODEL} не затронут", st == 200, f"status={st}")
 
     st, resp = call("/v1/chat/completions", {
         "model": PII_MODEL,
