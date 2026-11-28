@@ -29,11 +29,27 @@ def caddy_ts() -> float:
     return last
 
 
-def run_probe(cons: int, tag: str, out: str) -> tuple[int, str]:
+def caddy_window_count(t_from: float, t_to: float) -> int:
+    """Сколько чужих HTTP-записей в access.log попало в окно (t_from, t_to]."""
+    out = subprocess.run(["tail", "-c", "2000000", LOG], capture_output=True).stdout
+    n = 0
+    for line in out.decode(errors="ignore").splitlines():
+        try:
+            ts = float(json.loads(line)["ts"])
+        except Exception:
+            continue
+        if t_from < ts <= t_to:
+            n += 1
+    return n
+
+
+def run_probe(cons: int, tag: str, out: str, container: str,
+              length: int, duration: float) -> tuple[int, str]:
     proc = subprocess.run(
-        ["docker", "exec", "pii-loadprobe", "python", "/app/load_probe.py",
+        ["docker", "exec", container, "python", "/app/load_probe.py",
          "--url", "http://presidio-analyzer:3000/analyze",
-         "--length-bytes", "2048", "--duration", "60", "--concurrency", str(cons),
+         "--length-bytes", str(length), "--duration", str(duration),
+         "--concurrency", str(cons),
          "--warmup", "3", "--json-out", out,
          "--note", f"{tag} validated-quiet-window"],
         capture_output=True, text=True, timeout=300)
@@ -45,6 +61,8 @@ def main():
     ap.add_argument("--concurrency", type=int, required=True)
     ap.add_argument("--tag", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--probe-container", default="pii-loadprobe",
+                    help="контейнер-нагрузчик с /app/load_probe.py")
     ap.add_argument("--quiet-seconds", type=int, default=90)
     ap.add_argument("--attempts", type=int, default=4)
     ap.add_argument("--length", type=int, default=2048)
@@ -61,16 +79,18 @@ def main():
                   flush=True)
             time.sleep(20)
         t_open = time.time()
-        code, out = run_probe(args.concurrency, args.tag, args.out)
+        code, out = run_probe(args.concurrency, args.tag, args.out,
+                              args.probe_container, args.length, args.duration)
+        t_end = time.time()
         # 2) чужой трафик внутри окна?
-        intruders = sum(1 for t in [caddy_ts()]
-                        if t > t_open)  # точность достаточна: last ts после старта
+        intruders = caddy_window_count(t_open, t_end)
         try:
             d = json.loads(out.splitlines()[-1] if out else "{}")
         except Exception:
             d = {"n_err": -1}
         if intruders == 0 and d.get("n_err") == 0 and code == 0:
-            print(f"CLEAN {args.tag} C={args.concurrency} attempt={attempt}: {out}", flush=True)
+            print(f"CLEAN {args.tag} C={args.concurrency} attempt={attempt} "
+                  f"window={t_open:.0f}-{t_end:.0f} intrusions=0: {out}", flush=True)
             return 0
         print(f"RETRY {args.tag} C={args.concurrency} attempt={attempt} "
               f"intruders={intruders} n_err={d.get('n_err')}: {out[:400]}", flush=True)

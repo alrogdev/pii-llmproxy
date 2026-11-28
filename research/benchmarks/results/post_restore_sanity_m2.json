@@ -1,0 +1,132 @@
+{
+ "ok": true,
+ "mode_duration_s": 0.0,
+ "duration_s": 0.69,
+ "rps_observed": 14.48,
+ "n_ok": 10,
+ "n_err": 0,
+ "p50_ms": 68.67,
+ "p95_ms": 71.99,
+ "p99_ms": 71.99,
+ "max_ms": 71.99,
+ "min_ms": 67.6,
+ "requests": [
+  {
+   "latency_ms": 67.99,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 0
+  },
+  {
+   "latency_ms": 68.81,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 1
+  },
+  {
+   "latency_ms": 68.46,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 2
+  },
+  {
+   "latency_ms": 67.6,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 3
+  },
+  {
+   "latency_ms": 68.23,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 4
+  },
+  {
+   "latency_ms": 68.69,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 5
+  },
+  {
+   "latency_ms": 69.35,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 6
+  },
+  {
+   "latency_ms": 68.67,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 7
+  },
+  {
+   "latency_ms": 69.91,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 8
+  },
+  {
+   "latency_ms": 71.99,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 9
+  }
+ ],
+ "warmup_first_ms": 77.16,
+ "meta": {
+  "url": "http://presidio-analyzer:3000/analyze",
+  "length_bytes": 2047,
+  "length_chars": 1140,
+  "language": "ru",
+  "profile": "max",
+  "n_entities": 17,
+  "entity_set": [
+   "PERSON",
+   "LOCATION",
+   "EMAIL_ADDRESS",
+   "CREDIT_CARD",
+   "IP_ADDRESS",
+   "INN_RU",
+   "SNILS",
+   "OGRN",
+   "OGRNIP",
+   "PASSPORT_RF",
+   "PHONE_RF",
+   "BANK_ACCOUNT_RF",
+   "API_KEY",
+   "SECRET_TOKEN",
+   "PRIVATE_KEY",
+   "DB_DSN",
+   "ENCODED_BLOB"
+  ],
+  "seed": 20261128,
+  "concurrency": 1
+ },
+ "host_loadavg_1m": 0.82,
+ "host_loadavg_5m": 1.24,
+ "host_nproc_visible": 3,
+ "host_uptime_s": 811935.47,
+ "note": "",
+ "t_start_utc": "2026-11-28T18:19:54Z",
+ "t_end_utc": "2026-11-28T18:19:55Z"
+}

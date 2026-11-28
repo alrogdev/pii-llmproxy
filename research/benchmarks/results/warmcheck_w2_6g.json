@@ -1,0 +1,132 @@
+{
+ "ok": true,
+ "mode_duration_s": 0.0,
+ "duration_s": 0.64,
+ "rps_observed": 15.58,
+ "n_ok": 10,
+ "n_err": 0,
+ "p50_ms": 61.97,
+ "p95_ms": 73.03,
+ "p99_ms": 73.03,
+ "max_ms": 73.03,
+ "min_ms": 61.34,
+ "requests": [
+  {
+   "latency_ms": 63.78,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 0
+  },
+  {
+   "latency_ms": 62.4,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 1
+  },
+  {
+   "latency_ms": 61.34,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 2
+  },
+  {
+   "latency_ms": 61.39,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 3
+  },
+  {
+   "latency_ms": 63.6,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 4
+  },
+  {
+   "latency_ms": 61.97,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 5
+  },
+  {
+   "latency_ms": 61.41,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 6
+  },
+  {
+   "latency_ms": 61.38,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 7
+  },
+  {
+   "latency_ms": 73.03,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 8
+  },
+  {
+   "latency_ms": 70.7,
+   "status": 200,
+   "spans": 4,
+   "error": null,
+   "thread": 0,
+   "idx": 9
+  }
+ ],
+ "warmup_first_ms": 77.15,
+ "meta": {
+  "url": "http://presidio-analyzer:3000/analyze",
+  "length_bytes": 2047,
+  "length_chars": 1140,
+  "language": "ru",
+  "profile": "max",
+  "n_entities": 17,
+  "entity_set": [
+   "PERSON",
+   "LOCATION",
+   "EMAIL_ADDRESS",
+   "CREDIT_CARD",
+   "IP_ADDRESS",
+   "INN_RU",
+   "SNILS",
+   "OGRN",
+   "OGRNIP",
+   "PASSPORT_RF",
+   "PHONE_RF",
+   "BANK_ACCOUNT_RF",
+   "API_KEY",
+   "SECRET_TOKEN",
+   "PRIVATE_KEY",
+   "DB_DSN",
+   "ENCODED_BLOB"
+  ],
+  "seed": 20261128,
+  "concurrency": 1
+ },
+ "host_loadavg_1m": 0.98,
+ "host_loadavg_5m": 0.73,
+ "host_nproc_visible": 3,
+ "host_uptime_s": 810424.08,
+ "note": "M2 W2x6g warmcheck",
+ "t_start_utc": "2026-11-28T17:54:43Z",
+ "t_end_utc": "2026-11-28T17:54:43Z"
+}
