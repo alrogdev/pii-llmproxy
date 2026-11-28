@@ -13,7 +13,7 @@ LiteLLM (https://github.com/BerriAI/litellm)
   Usage: run as container image ghcr.io/berriai/litellm; the guardrail class
          in litellm/guardrails/ inherits from its Presidio PII hook.
 
-Microsoft Presidio (https://github.com/microsoft/presidio)
+Presidio (https://github.com/data-privacy-stack/presidio, https://presidio.dataprivacystack.org/)
   License: MIT
   Usage: presidio-analyzer and presidio-anonymizer container images;
          AnalyzerEngine/RecognizerRegistry APIs.

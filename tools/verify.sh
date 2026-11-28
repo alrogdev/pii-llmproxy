@@ -48,6 +48,19 @@ run test_token_normalize.py
 run test_detect.py
 run test_tool_calls.py
 
+echo "== внешние ссылки (tools/check_links.py) =="
+# 3с-проба сети: без интернета шаг пропускается с пометкой, а не валит проверку.
+if timeout 8 python3 -c "import urllib.request as u; u.urlopen(u.Request('https://github.com', headers={'User-Agent': 'linkcheck-probe'}), timeout=5)" >/dev/null 2>&1; then
+    if python3 tools/check_links.py; then
+        echo "  OK   внешние ссылки"
+    else
+        echo "  FAIL внешние ссылки (см. таблицу выше)"
+        fail=1
+    fi
+else
+    echo "  SKIP внешние ссылки — нет сети"
+fi
+
 echo "== FAIL-OPEN за последний час =="
 if docker compose logs --since 1h litellm 2>/dev/null | grep -q FAIL-OPEN; then
     echo "  WARN: были запросы без маскировки (FAIL-OPEN) — проверьте анализатор"
