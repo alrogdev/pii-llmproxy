@@ -59,6 +59,7 @@ from collections import defaultdict
 
 PROBE_DIR = os.environ.get("PROBE_DIR", "/probe")
 LIMIT = int(os.environ.get("LIMIT", "0"))
+SAMPLE = int(os.environ.get("SAMPLE", "0"))  # стратифицированная выборка: N примеров с равным шагом
 LAT_RUNS = int(os.environ.get("LAT_RUNS", "21"))
 
 ROWS_API = "https://datasets-server.huggingface.co/rows"
@@ -96,14 +97,14 @@ LATENCY_TEXT = (
 # ======================================================================
 
 LLAIM_PRED_MAP = {
-    "PER": {"NAME"},
-    "ADDRESS": {"ADDRESS"},
-    "INN": {"INN"},
+    "PER": {"PERSON"},
+    "ADDRESS": {"LOCATION"},
+    "INN": {"INN_RU"},
     "OGRN": ("OGRN", "OGRNIP"),  # у модели один тип на 13/15-значный код
     "SNILS": {"SNILS"},
-    "PASSPORT": {"PASSPORT_NUMBER"},
-    "PHONE": {"PHONE_NUMBER"},
-    "EMAIL": {"EMAIL"},
+    "PASSPORT": {"PASSPORT_RF"},
+    "PHONE": {"PHONE_RF"},
+    "EMAIL": {"EMAIL_ADDRESS"},
     # вне датасетовой таксономии pii-bench — игнорируем:
     "ORG": set(), "DATE": set(), "POSITION": set(), "CASE_NUMBER": set(),
     "BANK_ACCOUNT": set(),
@@ -114,15 +115,18 @@ LLAIM_PRED_MAP = {
 RUBERT_NAME_GROUP = ["FIRST_NAME", "LAST_NAME", "MIDDLE_NAME"]
 RUBERT_ADDR_GROUP = ["COUNTRY", "REGION", "DISTRICT", "CITY", "STREET", "HOUSE"]
 RUBERT_PRED_MAP = {
-    "FIRST_NAME": {"NAME"}, "LAST_NAME": {"NAME"}, "MIDDLE_NAME": {"NAME"},
-    "COUNTRY": {"ADDRESS"}, "REGION": {"ADDRESS"}, "DISTRICT": {"ADDRESS"},
-    "CITY": {"ADDRESS"}, "STREET": {"ADDRESS"}, "HOUSE": {"ADDRESS"},
-    "PASSPORT": {"PASSPORT_NUMBER"},
-    "INN": {"INN"},
+    # предикт выдаёт уже нашу таксономию (PERSON/LOCATION после склейки групп)
+    "PERSON": {"PERSON"},
+    "LOCATION": {"LOCATION"},
+    "FIRST_NAME": {"PERSON"}, "LAST_NAME": {"PERSON"}, "MIDDLE_NAME": {"PERSON"},
+    "COUNTRY": {"LOCATION"}, "REGION": {"LOCATION"}, "DISTRICT": {"LOCATION"},
+    "CITY": {"LOCATION"}, "STREET": {"LOCATION"}, "HOUSE": {"LOCATION"},
+    "PASSPORT": {"PASSPORT_RF"},
+    "INN": {"INN_RU"},
     "SNILS": {"SNILS"},
-    "CREDIT_CARD": {"BANK_CARD_NUMBER"},
-    "PHONE": {"PHONE_NUMBER"},
-    "EMAIL": {"EMAIL"},
+    "CREDIT_CARD": {"CREDIT_CARD"},
+    "PHONE": {"PHONE_RF"},
+    "EMAIL": {"EMAIL_ADDRESS"},
     # вне таксономии bench:
     "OMS": set(), "DRIVER_LICENSE": set(), "MILITARY_ID": set(),
     "BIRTH_CERTIFICATE": set(), "URL": set(), "IP_ADDRESS": set(),
@@ -135,27 +139,27 @@ GLINER_LABELS = [
     "state registration number", "bank card number", "KPP",
 ]
 GLINER_PRED_MAP = {
-    "person": {"NAME"},
-    "location": {"ADDRESS"},
-    "phone": {"PHONE_NUMBER"},
-    "email": {"EMAIL"},
-    "passport number": {"PASSPORT_NUMBER"},
-    "tax identification number": {"INN"},
+    "person": {"PERSON"},
+    "location": {"LOCATION"},
+    "phone": {"PHONE_RF"},
+    "email": {"EMAIL_ADDRESS"},
+    "passport number": {"PASSPORT_RF"},
+    "tax identification number": {"INN_RU"},
     "social insurance number": {"SNILS"},
     "state registration number": ("OGRN", "OGRNIP"),
-    "bank card number": {"BANK_CARD_NUMBER"},
+    "bank card number": {"CREDIT_CARD"},
     "KPP": {"KPP"},
 }
 
 # privacy-filter: 8 категорий; account_number укрывает числовые идентификаторы
 # (паспорт/ИНН/...), поэтому TP — при совпадении границ с любым из них.
 PF_PRED_MAP = {
-    "private_person": {"NAME"},
-    "private_address": {"ADDRESS"},
-    "private_phone": {"PHONE_NUMBER"},
-    "private_email": {"EMAIL"},
-    "account_number": ("INN", "SNILS", "OGRN", "OGRNIP", "PASSPORT_NUMBER",
-                       "BANK_CARD_NUMBER"),
+    "private_person": {"PERSON"},
+    "private_address": {"LOCATION"},
+    "private_phone": {"PHONE_RF"},
+    "private_email": {"EMAIL_ADDRESS"},
+    "account_number": ("INN_RU", "SNILS", "OGRN", "OGRNIP", "PASSPORT_RF",
+                       "CREDIT_CARD"),
     "private_date": set(), "private_url": set(), "secret": set(),
 }
 
@@ -250,10 +254,9 @@ def metric(rows, predict, pred_map):
                 stats[hit]["tp"] += 1
                 matched.add((ps, pe, hit))
             else:
-                # FP один раз: в первому варианту, либо в золот-тип с теми же
-                # границами (неверно классифицированный спан)
-                wrong = next((t for s, e, t in gold if s == ps and e == pe), None)
-                stats[wrong or types[0]]["fp"] += 1
+                # FP один раз, в первому (предсказанному) варианту типа —
+                # как в baseline-бенчмарке, где FP считаются в типе предсказания
+                stats[types[0]]["fp"] += 1
         for s, e, t in gold:
             if (s, e, t) not in matched:
                 stats[t]["fn"] += 1
@@ -355,32 +358,58 @@ def make_rubert_pii2(variant: str = "fp32"):
                     raw.append((off + s, off + e, lab.replace("B-", "").replace("I-", "")))
         raw = sorted(set(raw))
 
-        def merge_to(group_classes, bench_type):
+        # Важно: этому экспорту в каждом токене сущности ставится B-метка
+        # (без I-), поэтому соседние токены одного класса склеиваются, пока
+        # между ними только пробел или один дефис (номера телефонов/карт/ИНН
+        # с разделителями). ФИО склеивается из 3 классов, адрес — из 6.
+
+        def merge_same_class(cl):
+            items = sorted((s, e) for s, e, c in raw if c == cl)
+            out, cur_s, cur_e = [], None, None
+            for s, e in items:
+                if cur_e is not None and s > cur_e and \
+                        set(text[cur_e:s]) > set(" -"):
+                    out.append((cur_s, cur_e, cl))
+                    cur_s, cur_e = s, e
+                else:
+                    cur_s = s if cur_e is None else cur_s
+                    cur_e = max(cur_e or e, e)
+            if cur_e is not None:
+                out.append((cur_s, cur_e, cl))
+            return out
+
+        def merge_group(group_classes, out_type):
             items = sorted((s, e) for s, e, c in raw if c in group_classes)
             out, cur_s, cur_e = [], None, None
             for s, e in items:
-                if cur_e is None or (s - cur_e <= 1 and set(text[cur_e:s]) <= set(" \n\r\t,.-")):
-                    cur_s = s if cur_e is None else min(cur_s, s)
-                    cur_e = max(cur_e or e, e)
-                else:
-                    out.append((cur_s, cur_e, bench_type))
+                if cur_e is not None and s > cur_e and \
+                        set(text[cur_e:s]) - set(" \n\r\t,.-"):
+                    out.append((cur_s, cur_e, out_type))
                     cur_s, cur_e = s, e
+                else:
+                    cur_s = s if cur_e is None else cur_s
+                    cur_e = max(cur_e or e, e)
             if cur_e is not None:
-                out.append((cur_s, cur_e, bench_type))
+                out.append((cur_s, cur_e, out_type))
             return out
 
-        name_spans = merge_to(set(RUBERT_NAME_GROUP), "NAME")
-        addr_spans = merge_to(set(RUBERT_ADDR_GROUP), "ADDRESS")
-        rest = [(s, e, c) for s, e, c in raw
-                if c not in RUBERT_NAME_GROUP and c not in RUBERT_ADDR_GROUP]
-        return sorted(set(name_spans + addr_spans + rest))
+        grouped = set(RUBERT_NAME_GROUP) | set(RUBERT_ADDR_GROUP)
+        out = []
+        for cl in sorted({c for _, _, c in raw}):
+            if cl in grouped:
+                continue
+            out.extend(merge_same_class(cl))
+        out.extend(merge_group(set(RUBERT_NAME_GROUP), "PERSON"))
+        out.extend(merge_group(set(RUBERT_ADDR_GROUP), "LOCATION"))
+        return sorted(set(out))
 
     return predict, {"mappings": RUBERT_PRED_MAP}
 
 
 # --- gliner: библиотека gliner + ONNX-веса.
 
-def make_gliner():
+def make_gliner(threshold: float = None):
+    threshold = float(os.environ.get("GLINER_THRESHOLD", "0.5")) if threshold is None else threshold
     from gliner import GLiNER
 
     model = GLiNER.from_pretrained(
@@ -389,7 +418,6 @@ def make_gliner():
         load_tokenizer=True,
         onnx_model_file="model.onnx",
     )
-    threshold = 0.5
 
     def predict(text):
         out = []
@@ -404,18 +432,44 @@ def make_gliner():
                      "threshold": threshold}
 
 
-# --- privacy-filter: официальный пакет opf (local PyTorch runtime).
+# --- privacy-filter: путь из официальной карточки openai/privacy-filter —
+# transformers pipeline (torch, bf16, native-реализация OpenAIPrivacyFilter
+# в transformers 5.x). PrivAiTe в проде гоняет эту же модель как ONNX q4 со
+# своим viterbi-декодером; здесь — трансформерсовый рантайм (argmax+BIOES),
+# поэтому цифры качества/латентности — не 1:1 с пресетом `onnx` PrivAiTe.
 
 def make_privacy_filter():
-    from opf._core.runtime import load_inference_runtime, predict_text
+    from transformers import pipeline
 
-    rt = load_inference_runtime(checkpoint=os.path.join(PROBE_DIR, "models",
-                                                        "privacy-filter"),
-                                device="cpu")
+    clf = pipeline(task="token-classification",
+                   model=os.path.join(PROBE_DIR, "models", "privacy-filter"),
+                   device="cpu", aggregation_strategy="simple")
 
     def predict(text):
-        res = predict_text(rt, text)
-        return [(s.start, s.end, s.label) for s in res.spans]
+        spans = []
+        for r in clf(text):
+            spans.append([int(r["start"]), int(r["end"]), r["entity_group"]])
+        # 1) смежные фрагменты одного класса склеиваются (токенизатор режет
+        #    адрес/номер на куски, "simple"-агрегация склеивает не всё);
+        # 2) ведущие/хвостовые пробелы подрезаются — как в родном рантайме
+        #    opf (trim_span_whitespace=True), иначе строгие границы ломаются
+        #    на один символ.
+        spans.sort()
+        merged = []
+        for s, e, l in spans:
+            if merged and merged[-1][2] == l and s <= merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], e)
+            else:
+                merged.append([s, e, l])
+        out = []
+        for s, e, l in merged:
+            while s < e and text[s].isspace():
+                s += 1
+            while e > s and text[e - 1].isspace():
+                e -= 1
+            if e > s:
+                out.append((s, e, l))
+        return out
 
     return predict, {"mappings": PF_PRED_MAP}
 
@@ -426,7 +480,6 @@ CANDIDATES = {
     "gliner": make_gliner,
     "privacy-filter": make_privacy_filter,
 }
-
 CANDIDATE_INFO = {
     "llaim": {"hf": "Kostya165/ru-legal-ner-ONNX", "base": "cointegrated/rubert-tiny2",
               "license": "MIT", "weights_mb": 111},
@@ -436,9 +489,9 @@ CANDIDATE_INFO = {
     "gliner": {"hf": "juampahc/gliner_multi-v2.1-onnx (urchade/gliner_multi-v2.1)",
                "base": "mdeberta-v3-base", "license": "Apache-2.0",
                "weights_mb": 1160},
-    "privacy-filter": {"hf": "openai/privacy-filter (opf torch runtime)",
-                       "base": "gpt-oss-like MoE 1.5B/50M active", "license": "Apache-2.0",
-                       "weights_mb": 2669},
+    "privacy-filter": {"hf": "openai/privacy-filter (transformers pipeline, torch/bf16)",
+                       "base": "gpt-oss-like MoE 1.5B total / 50M active",
+                       "license": "Apache-2.0", "weights_mb": 2690},
 }
 
 
@@ -477,6 +530,11 @@ def main() -> None:
         }
 
     rows = load_dataset(os.path.join(PROBE_DIR, "data", "pii-bench.json"))
+    total_rows = len(rows)
+    if SAMPLE:
+        step = max(1, total_rows // SAMPLE)
+        rows = rows[::step][:SAMPLE]
+        result["sample"] = {"of": total_rows, "stride": step, "taken": len(rows)}
     if LIMIT:
         rows = rows[:LIMIT]
     log(f"[{args.candidate}] бенчмарк: {len(rows)} примеров…")
@@ -484,6 +542,7 @@ def main() -> None:
     stats = metric(rows, predict, meta.get("mappings", {}))
     result["bench"] = {
         "examples": len(rows),
+        "note": "полные 1810" if not SAMPLE else f"выборка {len(rows)} из {total_rows} с шагом {step}",
         "elapsed_s": round(time.perf_counter() - t0, 1),
         "per_type": {},
         "overall": {},
