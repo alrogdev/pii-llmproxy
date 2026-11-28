@@ -20,8 +20,14 @@ Prometheus (см. render_metrics). На образе litellm v1.108.0 prometheus
     логов и без требований удержания логов.
   * `pii_requests_total{result}` — исходы обработки запроса guardrail-ом:
     masked (замаскирован), blocked (BLOCK-сущность — запрос отклонён),
-    fail_open (ушёл без маскировки). Ветка ответа не считается: это обработка
+    fail_open (ушёл без маскировки), а в dry_run-режиме — detect (посчитано,
+    текст не изменён), detect_blocked (замаскировано бы, но запрос бы
+    отклонился — в теневом режиме BLOCK не срабатывает), detect_fail_open
+    (анализ не удался). Ветка ответа не считается: это обработка
     того же запроса, иначе счётчик задвоится.
+  * `pii_detect_total{entity}` — сколько вхождений каждого типа сухой прогон
+    (dry_run: true) БЫ замаскировал. Счётчик отдельный от pii_masked_total:
+    иначе обкатка правил фальсифицировала бы статистику настоящей маскировки.
   * `pii_analyze_seconds` — длительность вызова маскировки (анализатор +
     анонимайзер + накладные расходы базы). Верхние корзины расширены под
     длинные документы: анализ 50 КБ может идти секунды.
@@ -56,6 +62,11 @@ try:  # полноценный путь, если пакет установле�
     _masked = prometheus_client.Counter(
         "pii_masked",
         "Masked PII token occurrences applied to request text",
+        ["entity"],
+    )
+    _detect = prometheus_client.Counter(
+        "pii_detect",
+        "PII token occurrences that shadow mode (dry_run) WOULD have masked",
         ["entity"],
     )
     _unresolved = prometheus_client.Counter(
@@ -139,6 +150,7 @@ except ImportError:  # заглушка без сторонних пакетов
                         self._bucket_counts[i] += 1
 
     _masked = _StubMetric(("entity",))
+    _detect = _StubMetric(("entity",))
     _unresolved = _StubMetric()
     _fail_open = _StubMetric()
     _requests = _StubMetric(("result",))
@@ -173,6 +185,39 @@ def record_masked(masked_text: str | None, tokens: dict) -> None:
             occurrences = 1
         if occurrences > 0:
             _masked.labels(entity=entity).inc(occurrences)
+
+
+def record_detect(masked_text: str | None, tokens: dict) -> None:
+    """Учесть «виртуально замаскированные» токены теневого режима.
+
+    Логика подсчёта та же, что в record_masked, но растёт отдельный счётчик:
+    обкатка правил не должна смешиваться со статистикой настоящей маскировки.
+    """
+    for token in tokens:
+        entity = _entity_of(token)
+        if entity is None:
+            continue
+        if isinstance(masked_text, str) and masked_text:
+            occurrences = masked_text.count(token)
+        else:
+            occurrences = 1
+        if occurrences > 0:
+            _detect.labels(entity=entity).inc(occurrences)
+
+
+def summarize_entities(tokens: dict) -> dict[str, int]:
+    """Сводка «тип сущности → сколько токенов» для строки в логе dry_run.
+
+    Нужна журналу, а не метрикам: логировать токены нельзя (в них оригиналы),
+    а сводка по типам показывает обкатку правил без ПДн.
+    """
+    summary: dict[str, int] = {}
+    for token in tokens:
+        entity = _entity_of(token)
+        if entity is None:
+            continue
+        summary[entity] = summary.get(entity, 0) + 1
+    return summary
 
 
 def record_unresolved(count: int) -> None:
@@ -215,6 +260,8 @@ def _stub_sample(sample_name: str, labels: dict):
     """Чтение значений заглушки по тем же именам, что выдаёт экспозиция."""
     if sample_name == "pii_masked_total":
         return _masked._snapshot((("entity", labels.get("entity", "")),))
+    if sample_name == "pii_detect_total":
+        return _detect._snapshot((("entity", labels.get("entity", "")),))
     if sample_name == "pii_unresolved_tokens_total":
         return _unresolved._snapshot(())
     if sample_name == "pii_fail_open_total":
@@ -252,6 +299,10 @@ def render_metrics() -> str:
     # лейбла (entities/result единственные в своих счётчиках).
     for key, value in sorted(_masked._values.items()):
         add(f'pii_masked_total{{entity="{key[0][1]}"}} {value}')
+    add("# HELP pii_detect_total Вхождения ПДн, которые теневой режим БЫ замаскировал")
+    add("# TYPE pii_detect_total counter")
+    for key, value in sorted(_detect._values.items()):
+        add(f'pii_detect_total{{entity="{key[0][1]}"}} {value}')
     add("# HELP pii_unresolved_tokens_total Токеноподобные остатки после разворота")
     add("# TYPE pii_unresolved_tokens_total counter")
     if _unresolved._values:

@@ -12,6 +12,13 @@
 Загружается LiteLLM как кастомный guardrail по пути:
     guardrail: "guardrails.presidio_failopen.FailOpenPresidioPII"
 (файл монтируется в /app/guardrails/ рядом с config.yaml).
+
+Теневой режим (обкатка правил на живом потоке): параметр guardrail
+`dry_run: true` — pre_call выполняет /analyze, пишет метрики
+(pii_detect_total{entity}, pii_requests_total{result=detect*}), но текст не
+меняет и ничего не разворачивает. BLOCK-сущности запрос не отклоняют
+(считается detect_blocked), fail-open алерт не задевается:
+detect ничего не обещает. Подробнее — docs/CONFIGURATION.md.
 """
 
 from __future__ import annotations
@@ -24,6 +31,7 @@ from litellm.integrations.custom_logger import CustomLogger
 from litellm.proxy.guardrails.guardrail_hooks.presidio import (
     OPTIONAL_PresidioPIIMasking,
 )
+from litellm.types.guardrails import GuardrailEventHooks
 
 # Модуль нормализации повреждённых токенов: без зависимостей, поэтому
 # импортируется и юнит-тестами вне контейнера. В контейнере файлы лежат
@@ -36,10 +44,12 @@ try:
     )
     from guardrails.presidio_metrics import (
         observe_analyze,
+        record_detect,
         record_fail_open,
         record_masked,
         record_request,
         record_unresolved,
+        summarize_entities,
     )
 except ImportError:  # pragma: no cover - путь вне контейнера
     from presidio_token_normalize import (  # type: ignore[no-redef]
@@ -48,14 +58,17 @@ except ImportError:  # pragma: no cover - путь вне контейнера
     )
     from presidio_metrics import (  # type: ignore[no-redef]
         observe_analyze,
+        record_detect,
         record_fail_open,
         record_masked,
         record_request,
         record_unresolved,
+        summarize_entities,
     )
 
 # Счётчик длительности нужен по монотонным временем: wall clock может
 # перескочить (NTP) и дать отрицательную длительность.
+import copy  # noqa: E402  (импорт рядом с users-модулями, чтобы блок читался)
 import time  # noqa: E402  (импорт рядом с users-модулями, чтобы блок читался)
 
 
@@ -69,6 +82,43 @@ def _note_success(masked_text: str | None, request_data: dict) -> None:
     record_request("masked")
     tokens = ((request_data or {}).get("metadata") or {}).get("pii_tokens") or {}
     record_masked(masked_text if isinstance(masked_text, str) else None, tokens)
+
+
+def _note_detect(masked_text: str | None, tokens: dict, started: float,
+                 now: float) -> None:
+    """Учёт удачного теневого прогона: метрики + строка в логе без ПДн.
+
+    Счётчик detect отдельный от masked (не фальсифицирует статистику
+    маскировки при обкатке); в логе печатается только сводка по типам —
+    сами токены содержат оригиналы, их в лог выводить нельзя.
+    """
+    observe_analyze(now - started)
+    record_request("detect")
+    record_detect(masked_text if isinstance(masked_text, str) else None, tokens)
+    counts = summarize_entities(tokens)
+    if counts:
+        verbose_proxy_logger.warning(
+            "presidio-pii-ru: DRY-RUN — маскировали бы: %s; текст ушёл "
+            "провайдеру без изменений",
+            ", ".join(f"{entity}={n}" for entity, n in sorted(counts.items())),
+        )
+    else:
+        verbose_proxy_logger.info("presidio-pii-ru: DRY-RUN — совпадений нет")
+
+
+def _restore_metadata(holder: dict, original: dict | None) -> None:
+    """Вернуть metadata в ДО-shadow состояние: без словаря pii_tokens.
+
+    Апстрим пишет мапку «токен → оригинал» прямо в metadata запроса; в
+    detect-режиме она не должна жить в живом запросе — иначе разворот
+    ответа сработал бы на неотмаскированном тексте (все токены мимо).
+    """
+    if "metadata" not in holder:
+        return
+    if original is None:
+        del holder["metadata"]
+    else:
+        holder["metadata"] = original
 
 
 def _note_fail_open() -> None:
@@ -155,8 +205,12 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         """
         return _unmask_text_with_counter(text, pii_tokens)
 
-    def __init__(self, fail_open: bool = True, **kwargs: Any) -> None:
+    def __init__(self, fail_open: bool = True, dry_run: bool = False, **kwargs: Any) -> None:
         self.fail_open = bool(fail_open)
+        # Теневой режим: /analyze выполняется, счётчики растут, текст не меняется.
+        # Не через mode: detect — у поля mode в guardrails LiteLLM другой смысл
+        # (какие хуки активировать), «detect» сломал бы регистрацию pre_call.
+        self.dry_run = bool(dry_run)
         ignored = {key: kwargs[key] for key in list(kwargs) if key not in _ALLOWED_PARAMS}
         for key in ignored:
             kwargs.pop(key)
@@ -174,6 +228,13 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         data: dict,
         call_type: str,
     ) -> dict:
+        if self.dry_run:
+            return await self._shadow_pre_call(
+                user_api_key_dict=user_api_key_dict,
+                cache=cache,
+                data=data,
+                call_type=call_type,
+            )
         started = time.monotonic()
         try:
             result = await super().async_pre_call_hook(
@@ -203,6 +264,76 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         # внутри messages, достоверно посчитать вхождения нельзя — по токену.
         _note_success(None, result if isinstance(result, dict) else data)
         return result
+
+    async def _shadow_pre_call(
+        self,
+        user_api_key_dict: Any,
+        cache: Any,
+        data: dict,
+        call_type: str,
+    ) -> dict:
+        """Теневой pre-call: анализ считается, текст летит к провайдеру как есть.
+
+        Апстрим мутирует data на месте (сообщения и metadata.pii_tokens), поэтому
+        до вызова снимаем глубокие копии, а после — восстанавливаем оригиналы в
+        finally: частичное исполнение задач при gather тоже должно откатиться.
+        Токены сохраняем ДО восстановления — по ним пишутся счётчики detect.
+        """
+        if not isinstance(data, dict) or data.get("messages") is None:
+            return data  # анализировать нечего — запрос уходит как есть
+        # Повторяем гейт апстрима: запрос, для которого guardrail выключен
+        # (per-key / guardrail_config), не должен считаться «прошедшим detect».
+        if (
+            self.should_run_guardrail(data=data, event_type=GuardrailEventHooks.pre_call)
+            is not True
+        ):
+            return data
+        started = time.monotonic()
+        original_messages = copy.deepcopy(data.get("messages"))
+        original_metadata = copy.deepcopy(data.get("metadata"))
+        would_block: Exception | None = None
+        failure: Exception | None = None
+        try:
+            await super().async_pre_call_hook(
+                user_api_key_dict=user_api_key_dict,
+                cache=cache,
+                data=data,
+                call_type=call_type,
+            )
+        except BlockedPiiEntityError as e:
+            # Теневой режим не отклоняет запросы: BLOCK фиксируем метрикой,
+            # чтобы обкатка показала «сколько запросов упало бы».
+            would_block = e
+        except Exception as e:  # noqa: BLE001 - как fail-open, но без счётчика алерта
+            failure = e
+        finally:
+            tokens = copy.deepcopy(
+                ((data.get("metadata") or {}).get("pii_tokens")) or {}
+            )
+            if "messages" in data and original_messages is not None:
+                data["messages"] = original_messages
+            _restore_metadata(data, original_metadata)
+        if would_block is not None:
+            verbose_proxy_logger.warning(
+                "presidio-pii-ru: DRY-RUN — запрос был бы отклонён "
+                "(BLOCK-сущность %s); ушёл провайдеру без изменений",
+                getattr(would_block, "entity_type", "?"),
+            )
+            record_request("detect_blocked")
+            return data
+        if failure is not None:
+            if not self.fail_open:
+                raise failure
+            verbose_proxy_logger.warning(
+                "presidio-pii-ru: DRY-RUN — анализ не выполнен (%s: %s); "
+                "pii_fail_open_total не растим: detect ничего не обещает",
+                type(failure).__name__,
+                failure,
+            )
+            record_request("detect_fail_open")
+            return data
+        _note_detect(None, tokens, started, time.monotonic())
+        return data
 
     async def async_post_call_streaming_iterator_hook(
         self,
@@ -273,6 +404,13 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 )
                 return inputs
 
+        if self.dry_run:
+            return await self._shadow_apply_guardrail(
+                inputs=inputs,
+                request_data=request_data,
+                input_type=input_type,
+                logging_obj=logging_obj,
+            )
         started = time.monotonic()
         try:
             result = await super().apply_guardrail(
@@ -301,6 +439,73 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         # (строка), поэтому вхождения токенов считаем по нему честно.
         _note_success(result, request_data)
         return result
+
+    async def _shadow_apply_guardrail(
+        self,
+        inputs: Any,
+        request_data: dict,
+        input_type: str = "request",
+        logging_obj: Any = None,
+    ) -> Any:
+        """Теневая версия apply_guardrail: тот же принцип, что _shadow_pre_call.
+
+        Апстрим заменяет inputs["texts"] на замаскированные тексты и пишет
+        pii_tokens в request_data["metadata"]; оба источника снимаем в копии
+        до вызова и восстанавливаем в finally — независимо от исхода вызова.
+        Вхождения считаем по собранному masked-тексту: здесь он действительно
+        был возвращён (unified-путь даёт тексты строкой, в отличие от legacy).
+        """
+        if not isinstance(inputs, dict) or not inputs.get("texts"):
+            return inputs
+        started = time.monotonic()
+        original_texts = copy.deepcopy(inputs.get("texts"))
+        original_metadata = copy.deepcopy((request_data or {}).get("metadata"))
+        would_block: Exception | None = None
+        failure: Exception | None = None
+        masked_text: str | None = None
+        try:
+            result = await super().apply_guardrail(
+                inputs=inputs,
+                request_data=request_data,
+                input_type=input_type,
+                logging_obj=logging_obj,
+            )
+            if isinstance(result, dict):
+                texts = result.get("texts") or []
+                masked_text = "\n".join(t for t in texts if isinstance(t, str))
+        except BlockedPiiEntityError as e:
+            would_block = e
+        except Exception as e:  # noqa: BLE001 - как fail-open, но без счётчика алерта
+            failure = e
+        finally:
+            tokens = copy.deepcopy(
+                (((request_data or {}).get("metadata")) or {}).get("pii_tokens") or {}
+            )
+            if isinstance(inputs, dict):
+                inputs["texts"] = original_texts
+            if isinstance(request_data, dict):
+                _restore_metadata(request_data, original_metadata)
+        if would_block is not None:
+            verbose_proxy_logger.warning(
+                "presidio-pii-ru: DRY-RUN (apply_guardrail) — запрос был бы "
+                "отклонён (BLOCK-сущность %s); текст ушёл без изменений",
+                getattr(would_block, "entity_type", "?"),
+            )
+            record_request("detect_blocked")
+            return inputs
+        if failure is not None:
+            if not self.fail_open:
+                raise failure
+            verbose_proxy_logger.warning(
+                "presidio-pii-ru: DRY-RUN (apply_guardrail) — анализ не "
+                "выполнен (%s: %s); текст ушёл без изменений",
+                type(failure).__name__,
+                failure,
+            )
+            record_request("detect_fail_open")
+            return inputs
+        _note_detect(masked_text, tokens, started, time.monotonic())
+        return inputs
 
     def _unmask_reasoning(self, obj: Any, tokens: dict) -> None:
         """Восстановить оригиналы в reasoning_content.
