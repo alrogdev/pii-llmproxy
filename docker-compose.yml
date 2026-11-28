@@ -115,6 +115,35 @@ services:
       retries: 5
       start_period: 30s
 
+  # «Проверка текста» (POST /pii/preview): dry-run без вызова модели.
+  # Отдельный сервис, а не маршрут LiteLLM: у LiteLLM нет конфигурируемой
+  # точки кастомных HTTP-маршрутов, а тут он открывается через тот же Caddy
+  # без права трогать боевой шлюз. Ключ проверяется переспросом LiteLLM
+  # (/v1/models), настройки — точная копия боевого guardrail-а, читаются из
+  # его же config.yaml (один конфиг — один источник правды).
+  pii-preview:
+    build: ./preview
+    image: pii-llmproxy-pii-preview:1.0.0
+    restart: unless-stopped
+    depends_on:
+      litellm:
+        condition: service_healthy
+      presidio-analyzer:
+        condition: service_healthy
+    volumes:
+      # Только чтение: превью читает настройки guardrail-а, но не имеет права
+      # их менять — правит владелец в одном месте (litellm/config.yaml).
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    expose:
+      - "8080"
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request as u; u.build_opener(u.ProxyHandler({})).open('http://localhost:8080/health', timeout=3)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
 volumes:
   pgdata:
   caddy_data:

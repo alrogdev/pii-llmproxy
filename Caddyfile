@@ -15,6 +15,12 @@
 	# 	}
 	# }
 
+	# /pii/* — «проверка текста» (dry-run без вызова модели): отдельный сервис,
+	# авторизация тем же ключом LiteLLM. Путь зарезервирован за превью,
+	# остальное идёт в LiteLLM как раньше.
+	@preview path /pii/*
+	reverse_proxy @preview pii-preview:8080
+
 	reverse_proxy litellm:4000
 	encode gzip
 

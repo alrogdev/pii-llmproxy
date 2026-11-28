@@ -45,9 +45,10 @@ Presidio-guardrail; русская специфика (ИНН, СНИЛС, ОГ�
 | Стриминг и reasoning | токены разворачиваются в потоке и в `reasoning_content` |
 | Многошаговые диалоги | маскируется вся история, включая `system` и реплики ассистента |
 | Предсказуемые отказы | `fail_open: true/false`, лог `FAIL-OPEN` при утечке без маскировки |
-| Тесты | 212 проверок: дымовой 8, распознавание 94, юнит-наборы 31+25+15, регрессии 2×11, сквозной путь 8+9 |
+| Тесты | 247 проверок: дымовой 8, распознавание 94, юнит-наборы 31+25+15+35, регрессии 2×11, сквозной путь 8+9 |
 | Бенчмарк pii-bench | span-level F1 **90.7** (P 88.6 / R 92.9, микро по 10 маппируемым типам из 13) на `hivetrace/pii-bench` — 1810 незнакомых примеров; методика и просадки в [docs/COMPARISON.md](docs/COMPARISON.md#независимый-бенчмарк-hivetracepii-bench), прогон — `presidio/tests/benchmark_pii.py` |
 | Метрики | `pii_requests_total`, `pii_masked_total`, `pii_fail_open_total`, `pii_unresolved_tokens_total`, `pii_analyze_seconds` на `127.0.0.1:9090/metrics` |
+| Проверка текста | `POST /pii/preview` — dry-run без вызова модели: только типы найденного и количество, без значений; см. [docs/CONFIGURATION.md §11](docs/CONFIGURATION.md#11-проверка-текста-post-piipreview) |
 | Без утечек в БД | `store_prompts_in_spend_logs: false`, словарь токенов не сохраняется |
 
 ---
@@ -80,15 +81,45 @@ tools/verify.sh --paid                                    # плюс сквоз�
 
 ---
 
+## Проверка текста
+
+«Попробовать», что маскируется, можно без боевого запроса: сервис `pii-preview`
+принимает текст и возвращает только типы найденного и их количество — без значений,
+без позиций и без вызова провайдера. Правила поиска те же, что у боевого
+guardrail-а: набор сущностей, пороги и лимит длины читаются из того же
+`config.yaml`.
+
+```bash
+curl -s https://<домен>/pii/preview \
+  -H "Authorization: Bearer $LITELLM_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Позвоните Анне на +7 916 123-45-67"}'
+# {"found":true,"total":2,"entities":{"PERSON":1,"PHONE_RF":1},"language":"ru","chars":33}
+```
+
+Коды ответов: `200` — выполнено (смотрите `found`/`entities`); `400` — тело не
+JSON-объект со строкой `text`; `401` — ключ не принят; `413` — текст длиннее
+`presidio_analyze_chunk_size_bytes` (превью честно не считает по частям,
+разбейте текст); `503` — анализатор или LiteLLM недоступны (fail-closed:
+ответить «всё чисто» при аварии значило бы соврать).
+
+Подробнее, включая переменные окружения и почему сервис отдельный —
+**[docs/CONFIGURATION.md §11](docs/CONFIGURATION.md#11-проверка-текста-post-piipreview)**.
+
+---
+
 ## Структура репозитория
 
 ```
-docker-compose.yml          стек из 5 сервисов
+docker-compose.yml          стек из 6 сервисов
 Caddyfile                   TLS, точка входа, закрытие админки по IP
 .env.example                все переменные с пояснениями
 litellm/
   config.example.yaml       модели + guardrail (каждый параметр с комментарием)
   guardrails/presidio_failopen.py   fail-open, стриминг, reasoning
+preview/
+  Dockerfile                образ сервиса «проверки текста»
+  app.py                    POST /pii/preview: типы и количество, без значений
 presidio/
   analyzer/                 образ анализатора
     Dockerfile              сборка: распознаватели + модели
