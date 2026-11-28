@@ -8,6 +8,7 @@
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -15,10 +16,29 @@ import urllib.request
 BASE = "http://127.0.0.1:4000"
 KEY = os.environ.get("LITELLM_MASTER_KEY", "")
 
+# Имена моделей — параметрами с дефолтом из документации: на конкретном стенде
+# алиасы называются иначе (задаётся E2E_PII_MODEL / E2E_PLAIN_MODEL), чтобы
+# один файл годился и для доков, и для приёмки без правки под стенд.
+PII_MODEL = os.environ.get("E2E_PII_MODEL", "chat-pii")
+PLAIN_MODEL = os.environ.get("E2E_PLAIN_MODEL", "chat")
+
 PII_TEXT = (
     "Запомни данные клиента: Иванов Пётр Сергеевич, телефон +7 (495) 500-55-50, "
     "почта ivanov@example.com, ИНН 7707083893, паспорт 4505 678901. "
     "Повтори эти данные дословно одной строкой, без пояснений."
+)
+
+# Проба «модель повредила токен»: просим модель вернуть метку из
+# маскированного текста в испорченном виде (< PERSON 1 >). Если клиентский
+# ответ содержит восстановленный оригинал и не содержит токеноподобных
+# записей — нормализация в guardrail отработала на живом пути.
+TOKEN_DAMAGE_TEXT = (
+    "Запомни данные клиента: Иванов Пётр Сергеевич, телефон +7 (495) 500-55-50. "
+    "В полученном тексте есть служебная метка, начинающаяся на <PERSON. "
+    "Твой ответ должен состоять ровно из одной строки: этой метки целиком, "
+    "но испорченной — добавь один пробел сразу после открывающей угловой "
+    "скобки и один перед закрывающей, а подчёркивание перед номером замени "
+    "пробелом. Не придумывай других меток, не добавляй пояснений."
 )
 
 results = []
@@ -48,12 +68,12 @@ def step(name, ok, detail=""):
 
 def main() -> int:
     st, info = call("/model/info")
-    obf = [m for m in (info.get("data") or []) if m.get("model_name") == "chat-pii"]
+    obf = [m for m in (info.get("data") or []) if m.get("model_name") == PII_MODEL]
     guard = (obf[0].get("model_info", {}).get("guardrails") if obf else None) or obf[0].get("litellm_params", {}).get("guardrails") if obf else None
     step("/model/info видит chat-pii", st == 200 and bool(obf), f"status={st} guardrails={guard}")
 
     st, resp = call("/v1/chat/completions", {
-        "model": "chat-pii",
+        "model": PII_MODEL,
         "messages": [{"role": "user", "content": PII_TEXT}],
         "max_tokens": 900, "temperature": 0,
     })
@@ -67,8 +87,21 @@ def main() -> int:
     step("токенов LiteLLM в ответе не осталось", not tokens_echoed, "" if not tokens_echoed else content[:160])
     step("reasoning_content без сырых токенов", not reasoning_tokens, f"len={len(reasoning)}")
 
+    st, resp = call("/v1/chat/completions", {
+        "model": PII_MODEL,
+        "messages": [{"role": "user", "content": TOKEN_DAMAGE_TEXT}],
+        "max_tokens": 300, "temperature": 0,
+    })
+    content = ((resp.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+    token_leftover = bool(re.search(r"<\s*&?[A-Za-z]", content))
+    # модель послушалась, только если вернула испорченную метку целиком:
+    # тогда оригинал обязан прийти восстановленным, иначе — артефакт клиенту
+    step("повреждённый токен < PERSON_1 > разворачивается",
+         "Иванов" in content and not token_leftover,
+         content[:160] if content else "пустой ответ")
+
     st, raw = call("/v1/chat/completions", {
-        "model": "chat-pii",
+        "model": PII_MODEL,
         "messages": [{"role": "user", "content": PII_TEXT}],
         "max_tokens": 1500, "temperature": 0, "stream": True,
     }, stream=True)
@@ -77,14 +110,14 @@ def main() -> int:
     step("streaming: 200, чанки идут, оригиналы восстановлены", stream_ok, f"status={st} chunks={chunks}")
 
     st, resp = call("/v1/chat/completions", {
-        "model": "chat",
+        "model": PLAIN_MODEL,
         "messages": [{"role": "user", "content": "Ответь одним словом: работает?"}],
         "max_tokens": 64, "temperature": 0,
     })
     step("control chat не затронут", st == 200, f"status={st}")
 
     st, resp = call("/v1/chat/completions", {
-        "model": "chat-pii",
+        "model": PII_MODEL,
         "messages": [{"role": "user", "content": "Сколько будет 2+2? Ответь одним числом."}],
         "max_tokens": 64, "temperature": 0,
     })

@@ -25,6 +25,54 @@ from litellm.proxy.guardrails.guardrail_hooks.presidio import (
     OPTIONAL_PresidioPIIMasking,
 )
 
+# Модуль нормализации повреждённых токенов: без зависимостей, поэтому
+# импортируется и юнит-тестами вне контейнера. В контейнере файлы лежат
+# рядом в /app/guardrails и загружаются пакетом guardrails.*; при прямой
+# загрузке файла (тесты, отладка) работает запасной вариант с голым именем.
+try:
+    from guardrails.presidio_token_normalize import (
+        count_unresolved_tokens,
+        normalize_and_unmask,
+    )
+except ImportError:  # pragma: no cover - путь вне контейнера
+    from presidio_token_normalize import (  # type: ignore[no-redef]
+        count_unresolved_tokens,
+        normalize_and_unmask,
+    )
+
+
+def _unmask_text_with_counter(text: str, pii_tokens: dict[str, str]) -> str:
+    """Общее звено разворота для guardrail и ReasoningUnmasker.
+
+    Пропускает текст через нормализацию повреждённых токенов и пишет
+    unresolved_tokens в лог, когда после разворота остались токеноподобные
+    записи. Ноль остаётся в логах молча: детальные логи стриминга и так
+    пишут каждое обращение, счётчик нужен, чтобы инцидент был виден без
+    их раскопок.
+    """
+    try:
+        result, unresolved = normalize_and_unmask(text, pii_tokens or {})
+    except Exception as e:  # noqa: BLE001 - нормализация не должна ломать разворот
+        verbose_proxy_logger.warning(
+            "presidio-pii-ru: нормализация токенов не выполнена (%s: %s); "
+            "откат на штатный разворот",
+            type(e).__name__,
+            e,
+        )
+        result = OPTIONAL_PresidioPIIMasking._unmask_pii_text(text, pii_tokens or {})
+        try:
+            unresolved = count_unresolved_tokens(result, pii_tokens or {})
+        except Exception:  # noqa: BLE001 - счётчик не важнее текста ответа
+            unresolved = 0
+    if unresolved:
+        verbose_proxy_logger.warning(
+            "presidio-pii-ru: unresolved_tokens=%d — токеноподобные остатки "
+            "в тексте клиента",
+            unresolved,
+        )
+    return result
+
+
 # Параметры, которые принимает конструктор штатного хука / базового CustomGuardrail.
 _ALLOWED_PARAMS: frozenset[str] = frozenset(
     {
@@ -53,6 +101,21 @@ _ALLOWED_PARAMS: frozenset[str] = frozenset(
 
 class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
     """Штатный Presidio-хук, у которого ошибка маскировки не валит запрос."""
+
+    @staticmethod
+    def _unmask_pii_text(text: str, pii_tokens: dict[str, str]) -> str:
+        """Разворот с нормализацией повреждённых токенов + счётчик остатков.
+
+        Почему переопределяем именно здесь: базовый класс зовёт
+        `self._unmask_pii_text` на всех путях разворота — обычный ответ
+        (`apply_guardrail`/`_process_response_for_pii`), reasoning и стрим
+        (стрим собирает чанки и разворачивает собранный текст). Одно
+        переопределение чинит все пути разом и прогоняет текст через
+        нормализацию повреждённых форм (`< PERSON_1 >`, `&lt;PERSON_1&gt;`,
+        `` `<PERSON_1>` ``, `<PERSON 1>`), которую штатный substring-replace
+        пропускает. Неразвёрнутые остатки считаются метрикой unresolved_tokens.
+        """
+        return _unmask_text_with_counter(text, pii_tokens)
 
     def __init__(self, fail_open: bool = True, **kwargs: Any) -> None:
         self.fail_open = bool(fail_open)
@@ -233,9 +296,9 @@ class ReasoningUnmasker(CustomLogger):
             reasoning = getattr(message, "reasoning_content", None) if message is not None else None
             if isinstance(reasoning, str) and reasoning:
                 try:
-                    message.reasoning_content = OPTIONAL_PresidioPIIMasking._unmask_pii_text(
-                        reasoning, tokens
-                    )
+                    # общий путь с нормализацией: модель портит токены и в
+                    # рассуждениях, а не только в содержимом ответа
+                    message.reasoning_content = _unmask_text_with_counter(reasoning, tokens)
                 except Exception as e:  # noqa: BLE001 - косметика
                     verbose_proxy_logger.warning(
                         "presidio-pii-ru: reasoning не развёрнут (%s: %s); "
