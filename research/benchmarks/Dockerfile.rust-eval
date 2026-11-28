@@ -1,0 +1,7 @@
+# Образ для оценки llm-proxy-pii-rust: их release-бинарь v1.3.0 на минимальном
+# debian:stable-slim. Своего Dockerfile в их репо нет — это минимальная обвязка
+# для запуска бинаря в контейнере (не «официальный образ», размер указан
+# в отчёте с этой оговоркой).
+FROM debian:stable-slim
+COPY llm-proxy-pii-rust-x86_64-unknown-linux-gnu /usr/local/bin/rproxy
+ENTRYPOINT ["/usr/local/bin/rproxy"]

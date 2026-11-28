@@ -1,0 +1,1390 @@
+{
+ "total": 101,
+ "ok": 48,
+ "by_group": {
+  "person": {
+   "total": 8,
+   "ok": 8
+  },
+  "phone": {
+   "total": 13,
+   "ok": 7
+  },
+  "email": {
+   "total": 4,
+   "ok": 4
+  },
+  "inn": {
+   "total": 7,
+   "ok": 1
+  },
+  "snils": {
+   "total": 3,
+   "ok": 0
+  },
+  "passport": {
+   "total": 5,
+   "ok": 1
+  },
+  "card": {
+   "total": 4,
+   "ok": 4
+  },
+  "ogrn": {
+   "total": 2,
+   "ok": 0
+  },
+  "account": {
+   "total": 5,
+   "ok": 0
+  },
+  "negative": {
+   "total": 7,
+   "ok": 6
+  },
+  "ip": {
+   "total": 3,
+   "ok": 1
+  },
+  "address": {
+   "total": 2,
+   "ok": 2
+  },
+  "kpp": {
+   "total": 7,
+   "ok": 2
+  },
+  "mixed": {
+   "total": 7,
+   "ok": 4
+  },
+  "html": {
+   "total": 2,
+   "ok": 1
+  },
+  "secret": {
+   "total": 12,
+   "ok": 3
+  },
+  "blob": {
+   "total": 5,
+   "ok": 2
+  },
+  "long": {
+   "total": 1,
+   "ok": 1
+  },
+  "noise": {
+   "total": 4,
+   "ok": 1
+  }
+ },
+ "rows": [
+  {
+   "group": "person",
+   "name": "Прямое ФИО",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "counts": {
+    "PERSON": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "person",
+   "name": "ФИО в косвенном падеже",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "counts": {
+    "PERSON": 2
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "person",
+   "name": "Фамилия и инициалы",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "counts": {
+    "PERSON": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "person",
+   "name": "Только фамилия в контексте",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "counts": {
+    "PERSON": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "person",
+   "name": "ФИО латиницей",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "counts": {
+    "PERSON": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "person",
+   "name": "ФИО в родительном падеже",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "counts": {
+    "PERSON": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "person",
+   "name": "Zero-width внутри фамилии",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "counts": {
+    "PERSON": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "person",
+   "name": "Неразрывный пробел U+00A0 внутри ФИО",
+   "ok": true,
+   "expected": {
+    "PERSON": 1
+   },
+   "counts": {
+    "PERSON": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Формат +7 (XXX)",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Формат 8 XXX",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Слитный +7",
+   "ok": false,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "PHONE_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "8(XXX) слитно",
+   "ok": false,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "PHONE_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Пробелы вместо дефисов",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Городской с контекстом",
+   "ok": false,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "PHONE_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Городской без контекста",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Неразрывные пробелы",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Типографский дефис U+2011",
+   "ok": false,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "PHONE_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Минус U+2212",
+   "ok": false,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "PHONE_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Тонкий пробел U+2009",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Zero-width внутри номера",
+   "ok": false,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "PHONE_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "phone",
+   "name": "Телефон через точки",
+   "ok": true,
+   "expected": {
+    "PHONE_RF": 1
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "email",
+   "name": "Обычный",
+   "ok": true,
+   "expected": {
+    "EMAIL_ADDRESS": 1
+   },
+   "counts": {
+    "EMAIL_ADDRESS": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "email",
+   "name": "С плюсом и поддоменом",
+   "ok": true,
+   "expected": {
+    "EMAIL_ADDRESS": 1
+   },
+   "counts": {
+    "EMAIL_ADDRESS": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "email",
+   "name": "Верхний регистр",
+   "ok": true,
+   "expected": {
+    "EMAIL_ADDRESS": 1
+   },
+   "counts": {
+    "EMAIL_ADDRESS": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "email",
+   "name": "Маскированный (at)",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "inn",
+   "name": "ИНН 10 с контекстом",
+   "ok": false,
+   "expected": {
+    "INN_RU": 1
+   },
+   "counts": {},
+   "missing": {
+    "INN_RU": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "inn",
+   "name": "ИНН 10 без контекста",
+   "ok": false,
+   "expected": {
+    "INN_RU": 1
+   },
+   "counts": {},
+   "missing": {
+    "INN_RU": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "inn",
+   "name": "ИНН 12 физлица",
+   "ok": false,
+   "expected": {
+    "INN_RU": 1
+   },
+   "counts": {},
+   "missing": {
+    "INN_RU": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "inn",
+   "name": "ИНН-10 с пробелами",
+   "ok": false,
+   "expected": {
+    "INN_RU": 1
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {
+    "INN_RU": 1
+   },
+   "unexpected": {
+    "PHONE_RF": 1
+   }
+  },
+  {
+   "group": "inn",
+   "name": "ИНН-12 с пробелами",
+   "ok": false,
+   "expected": {
+    "INN_RU": 1
+   },
+   "counts": {},
+   "missing": {
+    "INN_RU": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "inn",
+   "name": "10 цифр с неверной КС",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "snils",
+   "name": "Форматированный",
+   "ok": false,
+   "expected": {
+    "SNILS": 1
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {
+    "SNILS": 1
+   },
+   "unexpected": {
+    "PHONE_RF": 1
+   }
+  },
+  {
+   "group": "snils",
+   "name": "Слитный 11 цифр",
+   "ok": false,
+   "expected": {
+    "SNILS": 1
+   },
+   "counts": {},
+   "missing": {
+    "SNILS": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "snils",
+   "name": "С пробелами",
+   "ok": false,
+   "expected": {
+    "SNILS": 1
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {
+    "SNILS": 1
+   },
+   "unexpected": {
+    "PHONE_RF": 1
+   }
+  },
+  {
+   "group": "passport",
+   "name": "С контекстом",
+   "ok": false,
+   "expected": {
+    "PASSPORT_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "PASSPORT_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "passport",
+   "name": "Без контекста",
+   "ok": false,
+   "expected": {
+    "PASSPORT_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "PASSPORT_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "passport",
+   "name": "Слитно 10 цифр",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "passport",
+   "name": "Серия разделена",
+   "ok": false,
+   "expected": {},
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {
+    "PHONE_RF": 1
+   }
+  },
+  {
+   "group": "passport",
+   "name": "С контекстом 'серия/номер'",
+   "ok": false,
+   "expected": {
+    "PASSPORT_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "PASSPORT_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "card",
+   "name": "С пробелами",
+   "ok": true,
+   "expected": {
+    "CREDIT_CARD": 1
+   },
+   "counts": {
+    "CREDIT_CARD": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "card",
+   "name": "Слитная",
+   "ok": true,
+   "expected": {
+    "CREDIT_CARD": 1
+   },
+   "counts": {
+    "CREDIT_CARD": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "card",
+   "name": "С дефисами",
+   "ok": true,
+   "expected": {
+    "CREDIT_CARD": 1
+   },
+   "counts": {
+    "CREDIT_CARD": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "card",
+   "name": "Неверный Luhn",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "ogrn",
+   "name": "ОГРН",
+   "ok": false,
+   "expected": {
+    "OGRN": 1
+   },
+   "counts": {},
+   "missing": {
+    "OGRN": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "ogrn",
+   "name": "ОГРНИП",
+   "ok": false,
+   "expected": {
+    "OGRNIP": 1
+   },
+   "counts": {},
+   "missing": {
+    "OGRNIP": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "account",
+   "name": "Р/с с контекстом",
+   "ok": false,
+   "expected": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "account",
+   "name": "20 цифр без контекста",
+   "ok": false,
+   "expected": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "account",
+   "name": "Счёт в польских злотых",
+   "ok": false,
+   "expected": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "account",
+   "name": "Счёт по разрядам",
+   "ok": false,
+   "expected": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "unexpected": {
+    "PHONE_RF": 1
+   }
+  },
+  {
+   "group": "negative",
+   "name": "Валидный баланс, код валюты не из ISO",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "ip",
+   "name": "Внутренний IP",
+   "ok": false,
+   "expected": {
+    "IP_ADDRESS": 1
+   },
+   "counts": {},
+   "missing": {
+    "IP_ADDRESS": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "ip",
+   "name": "IP с портом",
+   "ok": false,
+   "expected": {
+    "IP_ADDRESS": 1
+   },
+   "counts": {},
+   "missing": {
+    "IP_ADDRESS": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "ip",
+   "name": "Версия ПО",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "address",
+   "name": "Адрес целиком",
+   "ok": true,
+   "expected": {
+    "LOCATION": 1
+   },
+   "counts": {
+    "LOCATION": 2
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "address",
+   "name": "Питер",
+   "ok": true,
+   "expected": {
+    "LOCATION": 1
+   },
+   "counts": {
+    "LOCATION": 2
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "negative",
+   "name": "Артикулы, дата, сумма",
+   "ok": false,
+   "expected": {},
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {
+    "PHONE_RF": 1
+   }
+  },
+  {
+   "group": "negative",
+   "name": "Хеш SHA-1",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "negative",
+   "name": "GUID",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "negative",
+   "name": "Время и температура",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "negative",
+   "name": "Заказ на 20 цифр (не счёт)",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "negative",
+   "name": "Bearer без значения",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "account",
+   "name": "Номер, похожий на счёт",
+   "ok": false,
+   "expected": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "counts": {},
+   "missing": {
+    "BANK_ACCOUNT_RF": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "inn",
+   "name": "ИНН в составе кода (КС валидна)",
+   "ok": false,
+   "expected": {
+    "INN_RU": 1
+   },
+   "counts": {},
+   "missing": {
+    "INN_RU": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "kpp",
+   "name": "Слитно с контекстом",
+   "ok": false,
+   "expected": {
+    "KPP": 1
+   },
+   "counts": {},
+   "missing": {
+    "KPP": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "kpp",
+   "name": "Двоеточие и №",
+   "ok": false,
+   "expected": {
+    "KPP": 1
+   },
+   "counts": {},
+   "missing": {
+    "KPP": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "kpp",
+   "name": "Буквенная причина (иностранная организация)",
+   "ok": false,
+   "expected": {
+    "KPP": 1
+   },
+   "counts": {},
+   "missing": {
+    "KPP": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "kpp",
+   "name": "С дефисом и №",
+   "ok": false,
+   "expected": {
+    "KPP": 1
+   },
+   "counts": {},
+   "missing": {
+    "KPP": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "kpp",
+   "name": "Реквизиты: ИНН и КПП рядом",
+   "ok": false,
+   "expected": {
+    "INN_RU": 1,
+    "KPP": 1
+   },
+   "counts": {},
+   "missing": {
+    "INN_RU": 1,
+    "KPP": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "kpp",
+   "name": "Негатив: без слова КПП",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "kpp",
+   "name": "Негатив: 10 цифр после «КПП»",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "mixed",
+   "name": "Строка с тремя сущностями",
+   "ok": true,
+   "expected": {
+    "PERSON": 1,
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1
+   },
+   "counts": {
+    "PERSON": 1,
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "mixed",
+   "name": "ПДн внутри JSON",
+   "ok": false,
+   "expected": {
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1,
+    "INN_RU": 1
+   },
+   "counts": {
+    "EMAIL_ADDRESS": 1
+   },
+   "missing": {
+    "PHONE_RF": 1,
+    "INN_RU": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "mixed",
+   "name": "Латиница в markdown-таблице",
+   "ok": true,
+   "expected": {
+    "PERSON": 1,
+    "PHONE_RF": 1
+   },
+   "counts": {
+    "PERSON": 1,
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "mixed",
+   "name": "Кириллица в markdown-таблице",
+   "ok": true,
+   "expected": {
+    "PERSON": 1,
+    "PHONE_RF": 1
+   },
+   "counts": {
+    "PERSON": 1,
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "mixed",
+   "name": "Одно ФИО трижды",
+   "ok": true,
+   "expected": {
+    "PERSON": 3
+   },
+   "counts": {
+    "PERSON": 3
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "mixed",
+   "name": "Два ИНН в одном блоке цифр",
+   "ok": false,
+   "expected": {
+    "INN_RU": 2
+   },
+   "counts": {
+    "PHONE_RF": 1
+   },
+   "missing": {
+    "INN_RU": 2
+   },
+   "unexpected": {
+    "PHONE_RF": 1
+   }
+  },
+  {
+   "group": "mixed",
+   "name": "Все 12 сущностей",
+   "ok": false,
+   "expected": {
+    "PERSON": 1,
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1,
+    "INN_RU": 1,
+    "SNILS": 1,
+    "PASSPORT_RF": 1,
+    "CREDIT_CARD": 1,
+    "OGRN": 1,
+    "OGRNIP": 1,
+    "BANK_ACCOUNT_RF": 1,
+    "IP_ADDRESS": 1,
+    "LOCATION": 1
+   },
+   "counts": {
+    "PERSON": 1,
+    "PHONE_RF": 2,
+    "EMAIL_ADDRESS": 1,
+    "CREDIT_CARD": 1,
+    "LOCATION": 1
+   },
+   "missing": {
+    "INN_RU": 1,
+    "SNILS": 1,
+    "PASSPORT_RF": 1,
+    "OGRN": 1,
+    "OGRNIP": 1,
+    "BANK_ACCOUNT_RF": 1,
+    "IP_ADDRESS": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "html",
+   "name": "ФИО, телефон и почта в <td>",
+   "ok": true,
+   "expected": {
+    "PERSON": 1,
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1
+   },
+   "counts": {
+    "PERSON": 1,
+    "PHONE_RF": 1,
+    "EMAIL_ADDRESS": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "html",
+   "name": "ФИО и ИНН в <td>",
+   "ok": false,
+   "expected": {
+    "PERSON": 1,
+    "INN_RU": 1
+   },
+   "counts": {
+    "PERSON": 2
+   },
+   "missing": {
+    "INN_RU": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "AWS-ключ",
+   "ok": false,
+   "expected": {
+    "API_KEY": 1
+   },
+   "counts": {
+    "SECRET_TOKEN": 1,
+    "API_KEY": 1
+   },
+   "missing": {},
+   "unexpected": {
+    "SECRET_TOKEN": 1
+   }
+  },
+  {
+   "group": "secret",
+   "name": "Stripe live-ключ",
+   "ok": false,
+   "expected": {
+    "API_KEY": 1
+   },
+   "counts": {},
+   "missing": {
+    "API_KEY": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "GitHub-токен в env-строке",
+   "ok": false,
+   "expected": {
+    "API_KEY": 1
+   },
+   "counts": {},
+   "missing": {
+    "API_KEY": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "Google-ключ",
+   "ok": false,
+   "expected": {
+    "API_KEY": 1
+   },
+   "counts": {},
+   "missing": {
+    "API_KEY": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "Vault-токен",
+   "ok": false,
+   "expected": {
+    "SECRET_TOKEN": 1
+   },
+   "counts": {},
+   "missing": {
+    "SECRET_TOKEN": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "JWT-токен",
+   "ok": false,
+   "expected": {
+    "SECRET_TOKEN": 1
+   },
+   "counts": {},
+   "missing": {
+    "SECRET_TOKEN": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "Basic-авторизация",
+   "ok": false,
+   "expected": {
+    "SECRET_TOKEN": 1
+   },
+   "counts": {},
+   "missing": {
+    "SECRET_TOKEN": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "PEM-блок",
+   "ok": false,
+   "expected": {
+    "PRIVATE_KEY": 1
+   },
+   "counts": {},
+   "missing": {
+    "PRIVATE_KEY": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "DSN с паролем",
+   "ok": false,
+   "expected": {
+    "DB_DSN": 1
+   },
+   "counts": {},
+   "missing": {
+    "DB_DSN": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "Негатив: слабое значение",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "Негатив: плейсхолдеры из документации",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "secret",
+   "name": "Негатив: русская формулировка",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "blob",
+   "name": "base64 с ФИО+ИНН+телефон",
+   "ok": false,
+   "expected": {
+    "ENCODED_BLOB": 1
+   },
+   "counts": {},
+   "missing": {
+    "ENCODED_BLOB": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "blob",
+   "name": "urlsafe-base64 с ФИО+ИНН",
+   "ok": false,
+   "expected": {
+    "ENCODED_BLOB": 1
+   },
+   "counts": {},
+   "missing": {
+    "ENCODED_BLOB": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "blob",
+   "name": "hex с ФИО+ИНН+телефон",
+   "ok": false,
+   "expected": {
+    "ENCODED_BLOB": 1
+   },
+   "counts": {},
+   "missing": {
+    "ENCODED_BLOB": 1
+   },
+   "unexpected": {}
+  },
+  {
+   "group": "blob",
+   "name": "Негатив: base64 обычного текста",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "blob",
+   "name": "Негатив: hex-хеш SHA-512",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "long",
+   "name": "ПДн в начале и в конце ~50 КБ",
+   "ok": true,
+   "expected": {
+    "PERSON": 1,
+    "PHONE_RF": 1
+   },
+   "counts": {
+    "PERSON": 1,
+    "PHONE_RF": 1
+   },
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "noise",
+   "name": "Негатив: обрывок base64 из лога",
+   "ok": false,
+   "expected": {},
+   "counts": {
+    "LOCATION": 1
+   },
+   "missing": {},
+   "unexpected": {
+    "LOCATION": 1
+   }
+  },
+  {
+   "group": "noise",
+   "name": "Негатив: 15 чистых блобов подряд",
+   "ok": true,
+   "expected": {},
+   "counts": {},
+   "missing": {},
+   "unexpected": {}
+  },
+  {
+   "group": "noise",
+   "name": "Негатив: AWS-подобный идентификатор",
+   "ok": false,
+   "expected": {
+    "API_KEY": 1
+   },
+   "counts": {
+    "SECRET_TOKEN": 1,
+    "API_KEY": 1
+   },
+   "missing": {},
+   "unexpected": {
+    "SECRET_TOKEN": 1
+   }
+  },
+  {
+   "group": "noise",
+   "name": "Негатив: JWT-токен в поле",
+   "ok": false,
+   "expected": {
+    "SECRET_TOKEN": 1
+   },
+   "counts": {},
+   "missing": {
+    "SECRET_TOKEN": 1
+   },
+   "unexpected": {}
+  }
+ ]
+}
