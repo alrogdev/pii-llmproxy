@@ -310,10 +310,20 @@ docker compose ps
 | Сервис | Первый старт | Как понять, что готов |
 |---|---|---|
 | `db` | 5 с | `healthy` |
-| `presidio-analyzer` | 40–60 с | `healthy` (грузит три NER-модели) |
+| `presidio-analyzer` | ~6–8 с до готовности* | `healthy` (грузит три NER-модели) |
 | `presidio-anonymizer` | 10 с | `healthy` |
 | `litellm` | 15–30 с | `healthy` |
 | `caddy` | 5 с | получает сертификат, в логах `certificate obtained successfully` |
+
+\* *Первый старт после долгого простоя дольше (холодный page cache). Цифры —
+замер 28.11.2026, образы ru11/ru12: gunicorn открывает порт 3000 через ~1 с
+после старта контейнера, NLP-модели прогружены и движок отвечает через ~6 с
+(`docker logs --timestamps presidio-analyzer | head -20`); при рестарте
+готовность ~7,5–8,2 с (`tools/measure_failopen_window.py`, см.
+[OPERATIONS.md](OPERATIONS.md) §4). Окно деградации — не долгая загрузка
+моделей, а порт, открытый раньше готовности: запрос, пришедший между ~1 с
+и готовностью, получает 500 → fail-open. Закрывается прогревом, ретраем и
+`wait_for_analyzer` (тот же §4).*
 
 ```bash
 docker compose ps --format 'table {{.Name}}\t{{.Status}}'
