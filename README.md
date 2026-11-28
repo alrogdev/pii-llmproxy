@@ -45,7 +45,8 @@ Presidio-guardrail; русская специфика (ИНН, СНИЛС, ОГ�
 | Стриминг и reasoning | токены разворачиваются в потоке и в `reasoning_content` |
 | Многошаговые диалоги | маскируется вся история, включая `system` и реплики ассистента |
 | Предсказуемые отказы | `fail_open: true/false`, лог `FAIL-OPEN` при утечке без маскировки |
-| Тесты | 197 проверок: дымовой 8, распознавание 94, юнит-наборы 31+25, регрессии 2×11, сквозной путь 8+9 |
+| Тесты | 212 проверок: дымовой 8, распознавание 94, юнит-наборы 31+25+15, регрессии 2×11, сквозной путь 8+9 |
+| Метрики | `pii_requests_total`, `pii_masked_total`, `pii_fail_open_total`, `pii_unresolved_tokens_total`, `pii_analyze_seconds` на `127.0.0.1:9090/metrics` |
 | Без утечек в БД | `store_prompts_in_spend_logs: false`, словарь токенов не сохраняется |
 
 ---
@@ -101,7 +102,7 @@ presidio/
     tech_terms.txt          стоп-лист техно-терминов
     ru-rec/                 vendored presidio-ru-recognizers (MIT)
     scripts/fetch_ru_pii_model.py   загрузка PII-модели (пин по коммиту)
-  tests/                    8 наборов проверок (197 проверок)
+  tests/                    9 наборов проверок (212 проверок)
 docs/                       архитектура, решения, установка, эксплуатация
 tools/check_public_safety.py проверка репозитория на утечки
 ```

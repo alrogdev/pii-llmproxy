@@ -34,11 +34,47 @@ try:
         count_unresolved_tokens,
         normalize_and_unmask,
     )
+    from guardrails.presidio_metrics import (
+        observe_analyze,
+        record_fail_open,
+        record_masked,
+        record_request,
+        record_unresolved,
+    )
 except ImportError:  # pragma: no cover - путь вне контейнера
     from presidio_token_normalize import (  # type: ignore[no-redef]
         count_unresolved_tokens,
         normalize_and_unmask,
     )
+    from presidio_metrics import (  # type: ignore[no-redef]
+        observe_analyze,
+        record_fail_open,
+        record_masked,
+        record_request,
+        record_unresolved,
+    )
+
+# Счётчик длительности нужен по монотонным временем: wall clock может
+# перескочить (NTP) и дать отрицательную длительность.
+import time  # noqa: E402  (импорт рядом с users-модулями, чтобы блок читался)
+
+
+def _note_success(masked_text: str | None, request_data: dict) -> None:
+    """Общая точка учёта удачной маскировки: токены + исход masked.
+
+    Отдельная функция, потому что одна и та же связка вызывается из двух
+    путей (unified apply_guardrail и legacy pre-call) — рассинхрон здесь
+    дал бы ложные алерты на расхождении счётчиков.
+    """
+    record_request("masked")
+    tokens = ((request_data or {}).get("metadata") or {}).get("pii_tokens") or {}
+    record_masked(masked_text if isinstance(masked_text, str) else None, tokens)
+
+
+def _note_fail_open() -> None:
+    """Учёт fail-open ровно рядом с логом: метрика и лог не должны расходиться."""
+    record_fail_open()
+    record_request("fail_open")
 
 
 def _unmask_text_with_counter(text: str, pii_tokens: dict[str, str]) -> str:
@@ -70,6 +106,8 @@ def _unmask_text_with_counter(text: str, pii_tokens: dict[str, str]) -> str:
             "в тексте клиента",
             unresolved,
         )
+        # Метрика рядом с логом: алерт строится по ней без удержания логов.
+        record_unresolved(unresolved)
     return result
 
 
@@ -136,8 +174,9 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         data: dict,
         call_type: str,
     ) -> dict:
+        started = time.monotonic()
         try:
-            return await super().async_pre_call_hook(
+            result = await super().async_pre_call_hook(
                 user_api_key_dict=user_api_key_dict,
                 cache=cache,
                 data=data,
@@ -146,6 +185,7 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         except BlockedPiiEntityError:
             # BLOCK-семантика обходиться не должна: если сущность переведут в BLOCK,
             # запрос обязан падать, а не уходить провайдеру.
+            record_request("blocked")
             raise
         except Exception as e:  # noqa: BLE001 - весь смысл класса в этом перехвате
             if not self.fail_open:
@@ -156,7 +196,13 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 type(e).__name__,
                 e,
             )
+            _note_fail_open()
             return data
+        observe_analyze(time.monotonic() - started)
+        # Legacy pre-call возвращает data целиком: замаскированный текст сидит
+        # внутри messages, достоверно посчитать вхождения нельзя — по токену.
+        _note_success(None, result if isinstance(result, dict) else data)
+        return result
 
     async def async_post_call_streaming_iterator_hook(
         self,
@@ -227,14 +273,16 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 )
                 return inputs
 
+        started = time.monotonic()
         try:
-            return await super().apply_guardrail(
+            result = await super().apply_guardrail(
                 inputs=inputs,
                 request_data=request_data,
                 input_type=input_type,
                 logging_obj=logging_obj,
             )
         except BlockedPiiEntityError:
+            record_request("blocked")
             raise
         except Exception as e:  # noqa: BLE001
             if not self.fail_open:
@@ -246,7 +294,13 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 type(e).__name__,
                 e,
             )
+            _note_fail_open()
             return inputs
+        observe_analyze(time.monotonic() - started)
+        # В unified-пути на стенде сюда попадает замаскированный текст запроса
+        # (строка), поэтому вхождения токенов считаем по нему честно.
+        _note_success(result, request_data)
+        return result
 
     def _unmask_reasoning(self, obj: Any, tokens: dict) -> None:
         """Восстановить оригиналы в reasoning_content.

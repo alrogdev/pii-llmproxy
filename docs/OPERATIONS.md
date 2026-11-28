@@ -15,7 +15,8 @@ docker compose logs --since 24h presidio-analyzer | grep -ci error
 
 | Метрика | Источник | Порог | Действие |
 |---|---|---|---|
-| `FAIL-OPEN` | логи LiteLLM | > 0 на 15 мин | проверить анализатор; см. §5 |
+| `pii_fail_open_total` | `curl 127.0.0.1:9090/metrics` (или логи LiteLLM) | > 0 за 15 мин | проверить анализатор; см. §5 |
+| `pii_unresolved_tokens_total` | `/metrics` guardrail-а | рост без понятной причины | посмотреть, что модель выдала с токенами; см. docs/LIMITATIONS.md |
 | Здоровье анализатора | `docker compose ps` | не `healthy` 5 мин | `docker compose logs presidio-analyzer` |
 | Память анализатора | `docker stats` | > 90% лимита | поднять `mem_limit`, разобраться с размером текстов |
 | 5xx на `/v1/*` | логи Caddy | > 1% | смотреть LiteLLM |
@@ -30,6 +31,50 @@ docker compose logs --since 24h presidio-analyzer | grep -ci error
   logger -t pii-llmproxy "FAIL-OPEN detected" && \
   curl -fsS -X POST "$ALERT_WEBHOOK" -d 'text=FAIL-OPEN: ПДн ушли без маскировки'
 ```
+
+### 2.1. Метрики Prometheus guardrail-а
+
+Guardrail экспортирует метрики из процесса LiteLLM на отдельном порту,
+`http://127.0.0.1:9090/metrics` (порт задаётся `PII_METRICS_PORT` в compose;
+`0` или пустое значение выключает экспорт). Публичный доступ не нужен и
+нежелателен: Prometheus скрейпит с хоста или из compose-сети, наружу порт
+не публикуется.
+
+```bash
+curl -s 127.0.0.1:9090/metrics | grep -E "^pii_"
+```
+
+| Метрика | Значение |
+|---|---|
+| `pii_requests_total{result="masked\|fail_open\|blocked"}` | исходы обработки запроса guardrail-ом. Ветка ответа не считается — это тот же запрос |
+| `pii_masked_total{entity}` | вхождения замаскированных токенов по типу сущности (`PERSON`, `PHONE`, `INN_RU`, `SECRET_TOKEN`, …). Объём обезличивания, а не ошибок |
+| `pii_unresolved_tokens_total` | токеноподобные остатки в тексте клиента после разворота (модель повредила токен сильнее, чем починила нормализация) |
+| `pii_fail_open_total` | запросы, ушедшие провайдеру БЕЗ маскировки. Каждый инкремент — события строки `FAIL-OPEN` в логе |
+| `pii_analyze_seconds` | гистограмма длительности маскировки (анализатор + анонимайзер). Верхние корзины расширены до 30 с под длинные документы |
+
+Счётчики живут в памяти процесса LiteLLM и сбрасываются при его рестарте —
+это нормально: алерты строятся по приросту (`increase`/`rate`), а не по
+абсолютным значениям. После рестарта из-за аварии анализатора окно без
+маскировки даст сразу заметный прирост `pii_fail_open_total`.
+
+Алерт «ПДн ушли без маскировки» (Prometheus):
+
+```yaml
+- alert: PiiFailOpen
+  expr: increase(pii_fail_open_total[15m]) > 0
+  for: 0m
+  labels:
+    severity: critical
+  annotations:
+    summary: "FAIL-OPEN: запросы ушли провайдеру без обезличивания"
+    description: "За 15 минут {{ $value }} запросов прошли guardrail без маскировки. Проверить presidio-analyzer по §5."
+```
+
+Контроль согласованности: сумма `pii_requests_total` должна соответствовать
+количеству запросов в логах Caddy. Нет прироста `pii_requests_total` при
+живом трафике — значит, скрейп смотрит не в тот процесс (например, порт
+занял другой экспортер), а не в то, что запросов нет; начинать
+разбор с `curl 127.0.0.1:9090/metrics | grep pii_`.
 
 ## 3. Ёмкость и масштабирование
 
@@ -95,7 +140,7 @@ docker compose logs --since 24h presidio-analyzer | grep -ci error
 
 | Что обновляем | Риск | Как |
 |---|---|---|
-| Приложение guardrail (`presidio_failopen.py`) | низкий | правка файла + `--force-recreate litellm` |
+| Обновление приложения guardrail (`presidio_failopen.py`, `presidio_metrics.py`) | низкий | правка файла + `--force-recreate litellm`; после — `curl /metrics` показывает счётчики |
 | Образ анализатора | средний | новый тег `...-ruN`, `docker compose up -d` |
 | Базовый образ Presidio | **высокий** | проверить анкоры `register_ru.py` на новой версии; сборка упадёт, если `app.py` изменился |
 | LiteLLM | **высокий** | проверить хуки guardrail: в 1.108.0 unified-путь не вызывает `async_post_call_success_hook` |
