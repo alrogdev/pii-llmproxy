@@ -2,7 +2,7 @@
   "_about": "Прогон pii-llmproxy на бенчмарке PrivAiTe (методика privaite-bench @ 3943dd5): 120 документов AI4Privacy, 458 золотых спанов, 14 чистых документов для FP. Сформировано presidio/tests/bench_compare_privaite.py. Немаскированные значения сознательно НЕ публикуются: датасет без лицензии, содержит реальные ПДн — в репо попадают только агрегаты.",
   "meta": {
     "their_commit": "3943dd53eefea2ca84448839b65ab7ecbb46d6a2",
-    "their_row": "litellm-presidio 70.3/65.3; privaite-onnx 84.5/80.6 (README @ d6cdf0c); 84.9/81.0 — q4f16-вариант (llms-full docs/detection.md)",
+    "their_row": "presidio-baseline (README: LiteLLM Presidio guardrail) 70.3/65.3; privaite-onnx 84.5/80.6 (README @ d6cdf0c); 84.9/81.0 — q4f16-вариант (текущий main PrivAiTe: llms-full.txt:324 / docs/detection.md:69; на d6cdf0c файла нет)",
     "sample": {
       "docs": 120,
       "spans": 458,

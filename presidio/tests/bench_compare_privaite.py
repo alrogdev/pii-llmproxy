@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Наши цифры на бенчмарке PrivAiTe (их методика, их набор).
 
-Зачем: PrivAiTe публикует сравнение, где у LiteLLM Presidio guardrail recall
-70.3% (span) / 65.3% (strict), а у их пресета onnx — 84.5% / 80.6% (фигурирующие
-в их доках 84.9% / 81.0% — вариант q4f16 той же модели). Читатель может
-сравнить эти цифры с нашими 92.9% на hivetrace/pii-bench — сравнение некорректно,
-и для честности в public docs нужен наш результат на ИХ наборе с ИХ метрикой.
+Зачем: PrivAiTe публикует сравнение, где у строки `presidio-baseline` (в их
+README — «LiteLLM Presidio guardrail») recall 70.3% (span) / 65.3% (strict),
+а у их пресета onnx — 84.5% / 80.6% (фигурирующие в их доках 84.9% / 81.0% —
+вариант q4f16 той же модели). Читатель может сравнить эти цифры с нашими 93.2%
+на hivetrace/pii-bench — сравнение некорректно, и для честности в public docs
+нужен наш результат на ИХ наборе с ИХ метрикой.
 
 Проверка предпосылок по первоисточнику (privaite-bench @ 3943dd5,
 docs/comparison.md и README @ d6cdf0c репо crp4222/PrivAiTe):
@@ -13,8 +14,11 @@ docs/comparison.md и README @ d6cdf0c репо crp4222/PrivAiTe):
   на которых считали false positives (столбец «3 / 14»). Recall — на 120
   документах AI4Privacy pii-masking-200k (столбцы «458 PII items») на
   4 языках (en, fr, de, it);
-- строка «litellm-presidio» 70.3/65.3 — реальная интеграция LiteLLM Presidio
-  guardrail, гоняли «at genuine best config»: per-document language и полный
+- строка «presidio-baseline» 70.3/65.3 — vanilla Microsoft Presidio в процессе
+  (AnalyzerEngine + AnonymizerEngine напрямую, solutions/solutions.py:108-150),
+  НЕ через живой прокси: их README @ d6cdf0c:152 зовёт её «LiteLLM Presidio
+  guardrail» и «REAL integration», но код на запиненном коммите — in-process.
+  Гоняли «at genuine best config»: per-document language и полный
   набор сущностей;
 - span-совпадение: спан засчитан, если его точная строка целиком исчезла из
   замаскированного вывода (верхняя граница);
@@ -157,8 +161,9 @@ def analyze(text: str):
             time.sleep(2)
     if res is None:
         raise RuntimeError(f"/analyze не ответил: {last}")
-    # уникальные спаны (start, end, тип); пересечения типов для маскировки
-    # склеиваем унией — консервативно: покрываем всё, что детектировано.
+    # спаны (start, end, тип) как их отдал анализатор — без дедупликации;
+    # склейку пересечений в маску делает masked_text() ниже (консервативно:
+    # покрываем всё, что детектировано).
     return [{"start": r["start"], "end": r["end"], "type": r["entity_type"]} for r in res]
 
 
@@ -254,8 +259,10 @@ def main() -> None:
     result = {
         "meta": {
             "their_commit": PIN,
-            "their_row": "litellm-presidio 70.3/65.3; privaite-onnx 84.5/80.6 (README @ d6cdf0c); "
-                         "84.9/81.0 — q4f16-вариант (llms-full docs/detection.md)",
+            "their_row": "presidio-baseline (README: LiteLLM Presidio guardrail) 70.3/65.3; "
+                         "privaite-onnx 84.5/80.6 (README @ d6cdf0c); 84.9/81.0 — q4f16-вариант "
+                         "(текущий main PrivAiTe: llms-full.txt:324 / docs/detection.md:69; "
+                         "на d6cdf0c файла нет)",
             "sample": {"docs": len(corpus), "spans": total, "skipped_ids": skipped,
                        "clean_docs_fp": len(clean_docs)},
             "our_analyzer": {"language": "ru", "entities": ALL_ENTITIES,
