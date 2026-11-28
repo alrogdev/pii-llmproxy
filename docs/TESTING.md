@@ -21,9 +21,11 @@ Python внутри контейнера LiteLLM.
 | `review_regression.py` | 11 | бесплатно | находки ревью №1 |
 | `review2_regression.py` | 11 | бесплатно | находки ревью №2 |
 | `e2e_matrix.py` | 12 | ~11–15 вызовов модели | сквозной путь, стриминг, JSON, маскировка/разворот tool_calls |
-| `e2e_probe.py` | 9 | 9–17 вызовов модели | то же, с печатью сырых ответов + проба «модель повредила токен» |
+| `e2e_probe.py` | 12 | 9–17 вызовов модели | то же, с печатью сырых ответов + проба «модель повредила токен» + три пробы S2 (system-инструкция: добавлена ровно один раз / не добавлена без ПДн / не дублируется) |
 | `test_token_normalize.py` | 25 | бесплатно, без сервисов | нормализация повреждённых токенов (`< PERSON 1 >`, `&lt;..&gt;`, кавычки) и счётчик `unresolved_tokens` |
-| `test_metrics.py` | 18 | бесплатно, без сервисов | счётчики метрик guardrail-а (`pii_masked_total`, `pii_fail_open_total`, `pii_requests_total`, `pii_warmup_total`, `pii_wait_total`, `pii_analyze_retries_total`, `pii_unresolved_tokens_total`, гистограмма) и текстовая экспозиция |
+| `test_metrics.py` | 18 | бесплатно, без сервисов | счётчики метрик guardrail-а (`pii_masked_total`, `pii_fail_open_total`, `pii_requests_total`, `pii_warmup_total`, `pii_wait_total`, `pii_analyze_retries_total`, `pii_placeholder_instruction_added_total`, `pii_unresolved_tokens_total`, гистограмма) и текстовая экспозиция |
+| `test_placeholder_instruction.py` | 11 | бесплатно (или в контейнере litellm) | S2: system-инструкция про плейсхолдеры — добавление при токенах, идемпотентность по метке, гейт пустого запроса, выключатель, свой текст, инкремент счётчика |
+| `token_damage_probe.py` | замер | 10–20 вызовов модели + DEBUG-лог | S2: сколько ответов модели содержат повреждённые формы `<PERSON_1>`/`<PHONE_RF_2>` (до/после включения инструкции); оценка — по маркерам «Проба-маркер-NNN» в `docker logs` при `LITELLM_LOG=DEBUG` |
 | `test_warmup.py` | 15 | бесплатно, без сервисов | фоновый прогрев и ожидание готовности анализатора: разбор адреса, TCP-доступность (в т.ч. «поздний» порт), проба /analyze без ПДн, бюджет ожидания |
 | `test_detect.py` | 29 | бесплатно (анализатор compose, без модели) | теневой режим `dry_run: true`: текст и metadata не меняются, `pii_detect_total`/`detect*` растут, `pii_masked_total`/`pii_fail_open_total` не трогаются; BLOCK и fail-open не срабатывают; контроль — та же механика с настоящей маскировкой |
 | `test_tool_calls.py` | 26 | бесплатно (анализатор compose, без модели) | маскировка arguments в запросе (нумерация продолжается, значения переиспользуются), dry_run, fail-open, BLOCK, разворот ответа, стриминг с частичным JSON |
@@ -165,7 +167,7 @@ docker compose exec -e E2E_PII_MODEL=pro-turbo-obf litellm python /tmp/e2e_matri
 
 ```bash
 docker compose exec -e E2E_PII_MODEL=pro-turbo-obf -e E2E_PLAIN_MODEL=pro-turbo \
-    litellm python /tmp/e2e_probe.py   # 9/9, chunks=3
+    litellm python /tmp/e2e_probe.py   # 12/12, chunks=3
 ```
 
 Имена моделей берутся из окружения (`E2E_PII_MODEL`/`E2E_PLAIN_MODEL`) с

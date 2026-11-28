@@ -14,6 +14,10 @@ Prometheus (см. render_metrics). На образе litellm v1.108.0 prometheus
   * `pii_unresolved_tokens_total` — токеноподобные остатки после разворота
     (см. presidio_token_normalize). Сигнал, что модель повредила токены сильнее,
     чем сумела починить нормализация: клиент видит `<PERSON_1>` вместо данных.
+  * `pii_placeholder_instruction_added_total` — сколько запросов получили
+    system-напоминание про плейсхолдеры (S2): инкремент = реальное добавление
+    сообщения, без токенов в запросе и при уже имеющейся инструкции
+    счётчик не растёт.
   * `pii_fail_open_total` — главная метрика безопасности: каждый инкремент
     означает, что текст ушёл провайдеру БЕЗ маскировки. Лог уже пишется
     (строка FAIL-OPEN), метрика нужна, чтобы алерт строился без раскопок
@@ -96,6 +100,10 @@ try:  # полноценный путь, если пакет установле�
         "pii_analyze_retries",
         "Retry attempts scheduled after a failed analysis call",
     )
+    _placeholder = prometheus_client.Counter(
+        "pii_placeholder_instruction_added",
+        "System-placeholder-instruction messages appended to a masked request",
+    )
     _analyze = prometheus_client.Histogram(
         "pii_analyze_seconds",
         "Duration of the masking call (analyzer + anonymizer)",
@@ -171,6 +179,7 @@ except ImportError:  # заглушка без сторонних пакетов
     _warmup = _StubMetric(("result",))
     _wait = _StubMetric(("result",))
     _retries = _StubMetric()
+    _placeholder = _StubMetric()
     _analyze = _StubHistogram(_BUCKETS)
 
 
@@ -286,6 +295,16 @@ def record_retry() -> None:
     _retries.inc(1)
 
 
+def record_placeholder_instruction() -> None:
+    """В запрос добавлена system-инструкция про плейсхолдеры (S2).
+
+    Вызывается ровно один раз на запрос с токенами и только при реальном
+    добавлении сообщения (идемпотентность по метке отфильтровывает повторы):
+    счётчик = числу запросов, к которым модель получила предупреждение.
+    """
+    _placeholder.inc(1)
+
+
 def observe_analyze(seconds: float) -> None:
     """Длительность маскировки; отрицательное игнорируем (по смыслу не бывает)."""
     if seconds >= 0:
@@ -322,6 +341,8 @@ def _stub_sample(sample_name: str, labels: dict):
         return _wait._snapshot((("result", labels.get("result", "")),))
     if sample_name == "pii_analyze_retries_total":
         return _retries._snapshot(())
+    if sample_name == "pii_placeholder_instruction_added_total":
+        return _placeholder._snapshot(())
     if sample_name == _HISTOGRAM_BASE + "_count":
         return float(_analyze._count)
     if sample_name == _HISTOGRAM_BASE + "_sum":
@@ -381,6 +402,10 @@ def render_metrics() -> str:
     add("# TYPE pii_analyze_retries_total counter")
     if _retries._values:
         add(f"pii_analyze_retries_total {_retries._values[()]}")
+    add("# HELP pii_placeholder_instruction_added_total System-инструкции про плейсхолдеры в запросах")
+    add("# TYPE pii_placeholder_instruction_added_total counter")
+    if _placeholder._values:
+        add(f"pii_placeholder_instruction_added_total {_placeholder._values[()]}")
     add("# HELP pii_analyze_seconds Длительность маскировки (секунды)")
     add("# TYPE pii_analyze_seconds histogram")
     for i, bound in enumerate(_analyze.buckets):

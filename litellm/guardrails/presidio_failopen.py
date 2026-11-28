@@ -69,6 +69,7 @@ try:
         record_detect,
         record_fail_open,
         record_masked,
+        record_placeholder_instruction,
         record_request,
         record_retry,
         record_unresolved,
@@ -91,6 +92,7 @@ except ImportError:  # pragma: no cover - путь вне контейнера
         record_detect,
         record_fail_open,
         record_masked,
+        record_placeholder_instruction,
         record_request,
         record_retry,
         record_unresolved,
@@ -242,6 +244,41 @@ _ALLOWED_PARAMS: frozenset[str] = frozenset(
         "presidio_analyze_chunk_size_bytes",
         "_callback_role",
     }
+)
+
+
+# --- system-инструкция про плейсхолдеры (S2) ---------------------------------
+#
+# Модели портят обезличенные токены при активной перестройке текста: превращают
+# `<PERSON_1>` в `< PERSON_1 >`, `<PERSON 1>`, HTML-сущности, склеивают с
+# пунктуацией или придумывают свои метки (`<PERSON_3>`, которого нет в словаре —
+# такой остаток разворот уже не чинит). Нормализация повреждённых форм
+# (presidio_token_normalize) чинит постфактум, но дешевле предупредить:
+# в запрос с токенами добавляется system-сообщение, что `<TYPE_n>` — это
+# реальные данные пользователя, их надо переиспользовать дословно и не
+# выдумывать новые (приём из llm-proxy-pii-rust).
+
+# Магазинная метка идемпотентности: она входит в текст сообщения, поэтому
+# «уже есть наша инструкция» проверяется поиском этой строки в system.
+_PLACEHOLDER_MARKER = "[PLACEHOLDER_GUIDANCE]"
+
+# Текст по умолчанию: русский + короткая английская строка, чтобы модель
+# держала формат токенов и на смешанном ru/en тексте. Заканчивается меткой —
+# на неё полагается проверка «не дублировать». Осознанно без literal-примеров
+# вида <PERSON_1>: модель склонна цитировать текст инструкции, а такие цитаты
+# не в словаре pii_tokens — разворот их не трогает, и они попадают в метрику
+# unresolved_tokens (ложный шум алерта). Формат описан словами.
+_PLACEHOLDER_INSTRUCTION_DEFAULT = (
+    "Служебная инструкция шлюза по обезличенным данным. В сообщениях встречаются "
+    "метки вида PERSON_1, PHONE_RF_1, INN_RU_2, окружённые угловыми скобками: "
+    "это реальные данные пользователя, временно обезличенные. Тип метки и номер "
+    "менять нельзя. Переиспользуй метки дословно, ровно в том виде, в котором "
+    "они встретились: угловые скобки без внутренних пробелов, подчёркивания, "
+    "номер без пробелов. Не сочиняй новые метки, не раскрывай их значения, не "
+    "переприсваивай номера. "
+    "[PLACEHOLDER_GUIDANCE] Placeholder labels like PERSON_1 are real user "
+    "data, tokenized for privacy. Reuse each label verbatim in its exact "
+    "bracketed form; do not invent new labels or alter their format."
 )
 
 
@@ -441,6 +478,8 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         warm_up: bool = True,
         warm_up_interval: float = 5.0,
         warm_up_max_seconds: float = 900.0,
+        placeholder_instruction: bool = True,
+        placeholder_instruction_text: str | None = None,
         **kwargs: Any,
     ) -> None:
         self.fail_open = bool(fail_open)
@@ -461,6 +500,19 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
         self.warm_up = bool(warm_up)
         self.warm_up_interval = max(1.0, float(warm_up_interval))
         self.warm_up_max_seconds = max(1.0, float(warm_up_max_seconds))
+        # S2: system-инструкция про плейсхолдеры. По умолчанию включена; текст
+        # переопределяется целиком. Если в переопределении нет метки
+        # идемпотентности, дописываем её — иначе проверку «не дублировать»
+        # сделать не на что.
+        self.placeholder_instruction = bool(placeholder_instruction)
+        placeholder_text = (
+            placeholder_instruction_text
+            if placeholder_instruction_text
+            else _PLACEHOLDER_INSTRUCTION_DEFAULT
+        )
+        if _PLACEHOLDER_MARKER not in placeholder_text:
+            placeholder_text = f"{placeholder_text}\n{_PLACEHOLDER_MARKER}"
+        self.placeholder_instruction_text = placeholder_text
         ignored = {key: kwargs[key] for key in list(kwargs) if key not in _ALLOWED_PARAMS}
         for key in ignored:
             kwargs.pop(key)
@@ -591,6 +643,47 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
             self.wait_for_analyzer_timeout,
         )
 
+    # --- system-инструкция про плейсхолдеры (S2) ------------------------------
+    #
+    # Вызывается из ДВУХ путей маскировки запроса: legacy `async_pre_call_hook`
+    # (апстрим мутирует data.messages на месте) и unified `apply_guardrail`
+    # (в LiteLLM v1.108 pre-call идёт через универсальный хandler, который
+    # пишет тексты назад в data.messages по распределённым по индексам
+    # task_mappings — дописанное в конец system-сообщение индексы не сдвигает:
+    # оно стоит ПОСЛЕ всех пронумерованных сообщений). Пользовательские
+    # сообщения не меняются: только добавление нового system.
+
+    def _maybe_add_placeholder_instruction(self, request_data: Any) -> None:
+        """Добавить system-инструкцию после маскировки, если в запросе токены.
+
+        Гейты: выключатель целиком, теневой режим, наличие словаря pii_tokens
+        (без токенов — не тратить контекст модели), идемпотентность по метке
+        в существующих system-сообщениях. Ошибка добавления не валит запрос:
+        инструкция — косметика, ответ вечен без неё.
+        """
+        if not self.placeholder_instruction or self.dry_run:
+            return
+        data = request_data if isinstance(request_data, dict) else {}
+        tokens = (data.get("metadata") or {}).get("pii_tokens") or {}
+        if not tokens:
+            return
+        messages = data.get("messages")
+        if not isinstance(messages, list):
+            return
+        for message in messages:
+            if not isinstance(message, dict) or message.get("role") != "system":
+                continue
+            content = message.get("content")
+            if isinstance(content, str) and _PLACEHOLDER_MARKER in content:
+                return  # инструкция уже есть — не дублируем
+        messages.append({"role": "system", "content": self.placeholder_instruction_text})
+        record_placeholder_instruction()
+        verbose_proxy_logger.info(
+            "presidio-pii-ru: в запрос добавлена system-инструкция про "
+            "плейсхолдеры (токенов в словаре: %d)",
+            len(tokens),
+        )
+
     async def async_pre_call_hook(
         self,
         user_api_key_dict: Any,
@@ -662,6 +755,9 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
             # Legacy pre-call возвращает data целиком: замаскированный текст сидит
             # внутри messages, достоверно посчитать вхождения нельзя — по токену.
             _note_success(None, result if isinstance(result, dict) else data)
+            # S2: после удачной маскировки дописываем system-инструкцию про
+            # плейсхолдеры (токены есть — добавляем, нет — не тратим контекст).
+            self._maybe_add_placeholder_instruction(result if isinstance(result, dict) else data)
             return result
         # Сюда попадаем, когда ретраи исчерпаны, а анализатор так и не поднялся:
         # fail-open по исходной семантике (тот же учёт, что и без ретрая).
@@ -883,6 +979,12 @@ class FailOpenPresidioPII(OPTIONAL_PresidioPIIMasking):
                 joined = "\n".join(str(t) for t in (result.get("texts") or []) if isinstance(t, str))
                 masked_text_for_note = (joined + "\n" + masked_args) if masked_args else joined
             _note_success(masked_text_for_note, request_data)
+            # S2: в unified-пути request_data = data запроса; дописываем
+            # system-инструкцию ПОСЛЕ возврата суперкласса — писать тексты
+            # назад в messages апстрим будет потом, по зафиксированным до
+            # маскировки индексам, так что добавленная в конец запись их
+            # не сдвигает. Теневой и fail-open ветки сюда не доходят.
+            self._maybe_add_placeholder_instruction(request_data)
             return result
         # Ретраи исчерпаны, анализатор так и не поднялся — fail-open как раньше.
         verbose_proxy_logger.warning(
