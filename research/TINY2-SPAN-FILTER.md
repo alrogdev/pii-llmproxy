@@ -46,7 +46,7 @@
 ## 2. Прогон анализатора: baseline воспроизводится
 
 Сбор кандидатов делал тот же прогон `/analyze` по методике
-[`benchmark_pii.py`](benchmarks/benchmark_pii.py) (строгая спановая метрика,
+[`benchmark_pii.py`](../presidio/tests/benchmark_pii.py) (строгая спановая метрика,
 тот же `TYPE_MAP`). Метрики по обоим сплитам вместе совпали с
 [NER-TRAINING-BRIEF.md](NER-TRAINING-BRIEF.md) (замер на ru12) до десятой:
 
