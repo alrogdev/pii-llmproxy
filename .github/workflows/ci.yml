@@ -79,15 +79,17 @@ jobs:
         run: |
           docker run -d --name ci-analyzer --add-host presidio-analyzer:127.0.0.1 \
             presidio-analyzer:ci
-          # Первый запрос грузит модели в память — ждём health до 5 минут.
+          # /health отвечает ДО готовности движка (порт открывается раньше моделей — см.
+          # docs/OPERATIONS.md). Поэтому ждём не health, а реальный /analyze: иначе первый
+          # кейс матрицы ловит 500 и гейт падает случайным образом.
+          READY='import json,urllib.request as u;b=json.dumps({"text":"ИНН 7707083893","language":"ru","entities":["INN_RU"]}).encode();r=u.Request("http://127.0.0.1:3000/analyze",data=b,headers={"Content-Type":"application/json"});assert isinstance(json.loads(u.urlopen(r,timeout=10).read()),list)'
           for i in $(seq 1 60); do
-            if docker exec ci-analyzer python -c \
-              "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health', timeout=5)" 2>/dev/null; then
-              echo "анализатор поднялся (попытка $i)"; break
+            if docker exec ci-analyzer python -c "$READY" 2>/dev/null; then
+              echo "анализатор готов принимать запросы (попытка $i)"; break
             fi
             sleep 5
             if [ "$i" = 60 ]; then
-              echo "анализатор не поднялся за 5 минут — образ рабочим не считать"
+              echo "анализатор не отвечает на /analyze за 5 минут — образ рабочим не считать"
               docker logs ci-analyzer | tail -60
               exit 1
             fi
