@@ -1,0 +1,5 @@
+FROM python:3.12-slim
+# A1-гейт: только официальный рантайм модели — numpy + onnxruntime + tokenizers.
+# Никакого torch/transformers: A1 не использует их в инференсе (runtime.py модели).
+RUN pip install --no-cache-dir onnxruntime==1.23.2 tokenizers==0.22.1 numpy==2.4.1
+WORKDIR /probe

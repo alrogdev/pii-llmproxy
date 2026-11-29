@@ -1,0 +1,15 @@
+{
+  "candidate": "a1",
+  "model": "Powpowpow23/ru-pii-ner-a1",
+  "revision": "67a6270bf24661bf62ea0e93582d02edcc8ee517",
+  "threads": 3,
+  "load_s": 0.37,
+  "first_pred_s": 0.011,
+  "weights_mb_int8": 94.7,
+  "ram_peak_mib": 209.8,
+  "latency": {
+    "0.5kb": {"chars": 500, "runs": 21, "p50_ms": 56.9, "p95_ms": 90.7, "p99_ms": 100.4, "min_ms": 54.1, "max_ms": 100.4},
+    "2kb": {"chars": 2000, "runs": 21, "p50_ms": 308.8, "p95_ms": 346.7, "p99_ms": 346.8, "min_ms": 274.9, "max_ms": 346.8},
+    "8kb": {"chars": 8000, "runs": 21, "p50_ms": 1317.7, "p95_ms": 1357.1, "p99_ms": 1402.2, "min_ms": 981.5, "max_ms": 1402.2}
+  }
+}
