@@ -9,7 +9,7 @@ Presidio-guardrail; русская специфика (ИНН, СНИЛС, ОГ�
 [![CI](https://github.com/alrogdev/pii-llmproxy/actions/workflows/ci.yml/badge.svg)](https://github.com/alrogdev/pii-llmproxy/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Версия 1.0.1.** Проверено на LiteLLM v1.108.0 и Presidio 2.2.362, Python 3.12.
+**Версия 1.0.2.** Проверено на LiteLLM v1.108.0 и Presidio 2.2.362, Python 3.12.
 
 ```
 клиент ──HTTPS──▶ caddy ──▶ litellm ──┬─▶ chat      (без маскировки)
