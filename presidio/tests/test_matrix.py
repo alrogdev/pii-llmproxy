@@ -13,6 +13,7 @@
 
 import base64
 import json
+import sys
 import urllib.error
 import urllib.request
 
@@ -341,11 +342,24 @@ def counts(results):
     return out
 
 
+NER_TYPES = {"PERSON", "LOCATION"}
+
+
 def main():
+    """Прогон матрицы. --skip-ner отбрасывает кейсы, которым нужна NER-модель.
+
+    Зачем флаг: CI собирает образ с заглушкой вместо ru_pii (640 МБ в пайплайн не
+    тянем), и на такой сборке кейсы ФИО/адресов падают законно. Гейт в CI проверяет
+    слой паттернов и контрольных сумм; кейсы NER прогоняются на стенде с полным образом.
+    """
+    skip_ner = "--skip-ner" in sys.argv
     rows = []
-    passed = failed = 0
+    passed = failed = skipped = 0
 
     for group, name, text, expect in CASES:
+        if skip_ner and (group in ("person", "address") or NER_TYPES & set(expect)):
+            skipped += 1
+            continue
         raw = analyze(text)
         if isinstance(raw, dict):
             rows.append({"group": group, "case": name, "status": "ERROR", "detail": raw})
@@ -379,7 +393,8 @@ def main():
             extra = f" (порог отбросил: {row['dropped_by_threshold']})"
         print(f"[{flag}] {row['group']:9s} {row['case']:34s}{extra}")
 
-    print(json.dumps({"passed": passed, "failed": failed, "total": len(rows)}, ensure_ascii=False))
+    print(json.dumps({"passed": passed, "failed": failed, "total": len(rows),
+                    "skipped_ner": skipped}, ensure_ascii=False))
     with open("/tmp/test_matrix_result.json", "w", encoding="utf-8") as fh:
         json.dump(rows, fh, ensure_ascii=False, indent=1)
     return 0 if failed == 0 else 1

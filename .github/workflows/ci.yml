@@ -17,11 +17,11 @@
 #      вендоренной модели.
 #   4. test_matrix в контейнере. Скрипт стучится только в /analyze и не
 #      вызывает LLM-провайдера, поэтому CI поднимает не весь стек LiteLLM, а
-#      только анализатор. Проверено на прогоне против заглушки (без ru_pii):
-#      все кейсы матрицы проходят — базовый ru_core_news_lg +
-#      паттерн-распознаватели (ФИО/адреса в CI-прогоне работают на базовой
-#      модели) закрывают матрицу целиком, поэтому прогон делаем жёстким
-#      гейтом: любой FAIL роняет джобу.
+#      только анализатор. В CI образ собирается с заглушкой вместо ru_pii
+#      (640 МБ в пайплайн не тянем), поэтому матрица запускается с --skip-ner:
+#      гейт проверяет слой паттернов и контрольных сумм (83 кейса), а кейсы
+#      ФИО/адресов (18) прогоняются на стенде с полным образом — иначе мы бы
+#      проверяли в CI не то, что поставляем. Любой FAIL роняет джобу.
 name: CI
 
 on:
@@ -95,7 +95,7 @@ jobs:
           docker cp presidio/tests/test_matrix.py ci-analyzer:/tmp/test_matrix.py
           # Лог со сводкой дублируем в Step Summary; выход назад — код test_matrix:
           # любой FAIL (и отсутствие сводки) = падение джобы.
-          if docker exec ci-analyzer python /tmp/test_matrix.py > /tmp/matrix.log 2>&1; then
+          if docker exec ci-analyzer python /tmp/test_matrix.py --skip-ner > /tmp/matrix.log 2>&1; then
             cat /tmp/matrix.log
           else
             cat /tmp/matrix.log; docker logs ci-analyzer | tail -30; exit 1
